@@ -7,11 +7,15 @@ namespace Takt.Vm;
 public sealed class SesijeVm : ObservableObject
 {
     private IzvestajSesije? _izabrana;
+    private readonly Func<string, bool, IReadOnlyList<IzvestajSesije>>? _nijeIgra;
 
-    public SesijeVm(IEnumerable<IzvestajSesije> sesije)
+    /// <param name="nijeIgra">Marks a program "not a game" (and optionally moves its sessions to the Recycle Bin);
+    /// gives back the sessions that are left.</param>
+    public SesijeVm(IEnumerable<IzvestajSesije> sesije, Func<string, bool, IReadOnlyList<IzvestajSesije>>? nijeIgra = null)
     {
         Sesije = new ObservableCollection<IzvestajSesije>(sesije);
         _izabrana = Sesije.FirstOrDefault();
+        _nijeIgra = nijeIgra;
     }
 
     public ObservableCollection<IzvestajSesije> Sesije { get; }
@@ -23,4 +27,19 @@ public sealed class SesijeVm : ObservableObject
     }
 
     public bool Prazno => Sesije.Count == 0;
+
+    /// <summary>How many saved sessions the program has (the question before "Nije igra" says it).</summary>
+    public int BrojZa(string igra) => Sesije.Count(s => s.Igra.Equals(igra, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The chosen session's program is not a game: Takt stops counting it, and the list is refreshed.</summary>
+    public void NijeIgra(bool obrisiSesije)
+    {
+        if (_nijeIgra is null || Izabrana is not { } izabrana) return;
+
+        var ostale = _nijeIgra(izabrana.Igra, obrisiSesije);
+        Sesije.Clear();
+        foreach (var s in ostale) Sesije.Add(s);
+        Izabrana = Sesije.FirstOrDefault();
+        OnPropertyChanged(nameof(Prazno));
+    }
 }

@@ -342,6 +342,11 @@ public static class TekstEngleski
             "Takt records every game longer than a minute by itself (when the service counts frames) and writes a report afterwards.",
         ["Još nema nijedne sesije. Pokreni igru: posle deset sekundi Takt počinje da snima, a kad je ugasiš, izveštaj se pojavi ovde."] =
             "No sessions yet. Start a game: after ten seconds Takt begins recording, and when you close it the report appears here.",
+        ["Nije igra"] = "Not a game",
+        ["Ovaj program nije igra: Takt ga više neće snimati niti zbog njega paliti Scenu."] =
+            "This program is not a game: Takt will no longer record it or open the Scene for it.",
+        ["„{0}“ više neće biti igra: Takt ga neće snimati niti zbog njega paliti Scenu.\n\nDa li da njegove sačuvane sesije ({1}) prebacim u Korpu za otpatke?"] =
+            "“{0}” will no longer count as a game: Takt will not record it or open the Scene for it.\n\nMove its saved sessions ({1}) to the Recycle Bin?",
 
         // ---- Tool tips (the console and the header) ----
         ["Solo: ovaj kanal desno"] = "Solo: this channel on the right",

@@ -26,6 +26,9 @@ public sealed class Podesavanja
     /// <summary>The Scene opens by itself when a game starts, and closes when the game stops drawing.</summary>
     public bool ScenaSaIgre { get; set; }
 
+    /// <summary>Programs the user marked "Nije igra" in the session list: never a game, never a session.</summary>
+    public List<string> NisuIgre { get; set; } = [];
+
     /// <summary>"sr" (Serbian) or "en" (English). Takes effect at the next start, like the driver.</summary>
     public string Jezik { get; set; } = Tekst.Srpski;
 
@@ -104,6 +107,7 @@ public sealed class Podesavanja
     {
         var kopija = (Podesavanja)MemberwiseClone();
         kopija.Utisani = [.. Utisani];
+        kopija.NisuIgre = [.. NisuIgre];
         return kopija;
     }
 
@@ -115,6 +119,7 @@ public sealed class Podesavanja
         if (Jezik is not (Tekst.Srpski or Tekst.Engleski)) Jezik = Tekst.Srpski;
         if (DiskMetar is not ("Temperatura" or "Zauzeće" or "Životni vek")) DiskMetar = "Temperatura";
         Utisani ??= [];
+        NisuIgre ??= [];
         return this;
     }
 }

@@ -20,6 +20,14 @@ public static class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("alfa", "21. 11. 2026.",
+        [
+            "**Dugme „Nije igra“** u listi sesija: program koji nije igra Takt više ne snima i zbog njega ne pali Scenu. Pita da li da njegove sačuvane sesije prebaci u Korpu za otpatke.",
+        ],
+        [
+            "**Igra je samo ono što je preko celog ekrana.** Do sada je bio dovoljan bilo koji prozor koji crta: Viber (48 kadrova dok se dopisuješ), RadioBOSS i Slack su za tri dana snimljeni kao 30 „sesija igara“, a Scena se palila sama preko njih. Pregledači i video plejeri nisu igra ni preko celog ekrana (to je film, ne igra).",
+            "**Scena koja se pali sama sad zaista čeka 15 s** pre nego što zaključi da je igra gotova, kako je i pisalo. Do sada se gasila na svaki prekid od sekunde (Alt+Tab, učitavanje) i odmah opet palila, a Esc se zaboravljao na svakom prekidu.",
+        ]),
         new("alfa", "19. 11. 2026.",
         [
             "**Scena se pali sama kad igra počne**: nova postavka „Prelazi u Scenu kad igra počne“ (podrazumevano isključena). `BiracIgre` već zna koja je igra u prvom planu, pa se Scena otvori kad igra počne da crta, a zatvori kad prestane (15 s tolerancije, isto kao snimač sesija). Fokus se vraća igri, jer bi inače ostala iza Scene i prestala da crta.",

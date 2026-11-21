@@ -44,6 +44,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
             _rad.Istorija = false;
         }
 
+        _birac = new BiracIgre(() => Podesavanja.NisuIgre);
         PodesavanjaVm = new PodesavanjaVm(Podesavanja, ObrisiIstoriju, PromeniOsvezavanje);
         Stanje = Tekst.T("Učitavam senzore…");
     }
@@ -56,7 +57,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     /// <summary>The game on screen (frames per second from the service), for the Scene's top third.</summary>
     public IgraVm Igra { get; } = new();
 
-    private readonly BiracIgre _birac = new();
+    private readonly BiracIgre _birac;
 
     /// <summary>Records game sessions on its own and saves a report when a game ends.</summary>
     public SnimacSesije Sesija { get; } = new();
@@ -88,7 +89,37 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
         _prePodesavanja = _kanal ?? _prePodesavanja;
         Kanal = null;
-        Prikaz = new SesijeVm(Sesija.Ucitaj());
+        Prikaz = new SesijeVm(Sesija.Ucitaj(), NijeIgra);
+    }
+
+    /// <summary>
+    /// "Nije igra" from the session list: the program never counts as a game again (no session, no Scene). Only
+    /// that list is written to the settings file, like <see cref="Scena"/> - unsaved choices on the settings
+    /// screen do not go with it. With <paramref name="obrisiSesije"/> its sessions go to the Recycle Bin.
+    /// Returns the sessions that are left.
+    /// </summary>
+    public IReadOnlyList<IzvestajSesije> NijeIgra(string igra, bool obrisiSesije)
+    {
+        if (!Podesavanja.NisuIgre.Contains(igra, StringComparer.OrdinalIgnoreCase))
+        {
+            Podesavanja.NisuIgre.Add(igra);
+            if (ReferenceEquals(_rad, Podesavanja))
+            {
+                try
+                {
+                    var naDisku = Sistem.Podesavanja.Ucitaj();
+                    if (!naDisku.NisuIgre.Contains(igra, StringComparer.OrdinalIgnoreCase)) naDisku.NisuIgre.Add(igra);
+                    naDisku.Sacuvaj();
+                }
+                catch (Exception ex)
+                {
+                    Dnevnik.Greska("Čuvanje spiska „Nije igra“", ex);
+                }
+            }
+        }
+
+        if (obrisiSesije) Sesija.Obrisi(igra);
+        return Sesija.Ucitaj();
     }
 
     /// <summary>
@@ -631,7 +662,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
             : _kadrovi is { } kadrovi ? _birac.Izaberi(kadrovi.Stanje().ToArray())
             : _rad.ProbniPodaci ? ProbnaIgra(snimak.Vreme) : null);
         Sesija?.Uzmi(Igra, Kanali, sada);
-        ProveriAutoScenu();
+        ProveriAutoScenu(sada);
         ProveriZdravlje();
         OsveziZdravlje();
     }
@@ -640,45 +671,38 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
     private readonly Dictionary<string, Protokol.DiskZdravlje> _zdravljePoModelu = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly AutoScena _autoScena = new();
+
+    /// <summary>
+    /// The Scene by itself: a game starts, the Scene comes on; the game is gone for 15 s, it goes (see
+    /// <see cref="AutoScena"/>). The focus is given back to the game, or it would minimise and stop drawing - the
+    /// Scene would then be the thing that broke the game.
+    /// </summary>
+    private void ProveriAutoScenu(DateTime sada)
+    {
+        switch (_autoScena.Odluci(_rad.ScenaSaIgre, Igra.Aktivna, Scena, sada))
+        {
+            case AutoScena.Odluka.Uci:
+                Scena = true;
+                if (Igra.Pid is { } pid && pid > 0) Fokus.Na(pid);
+                break;
+            case AutoScena.Odluka.Izadji:
+                Scena = false;
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The Scene was closed by hand (Esc, or its own button). The same game does not open it again: the automatic
+    /// Scene opens only when a game starts, and a game is over only after 15 s without frames.
+    /// </summary>
+    public void UgasiScenuRukom() => Scena = false;
+
     /// <summary>
     /// A drive that says something is wrong gets the line at the bottom and one log entry - once per verdict, not
     /// every second. The window itself cannot read SMART (that needs administrator); the service or the helper
     /// reads it and sends the verdicts.
     /// </summary>
-    private bool _igraBilaAktivna;
-    private bool _scenaUgasenaRukom;
-
-    /// <summary>
-    /// The Scene by itself: a game starts, the Scene comes on; the game stops drawing, it goes. The focus is given
-    /// back to the game, or it would minimise and stop drawing - the Scene would then be the thing that broke the
-    /// game. A person who pressed Esc keeps the Scene off until the next game (the flag is cleared when the game
-    /// stops, so a different game may still open it).
-    /// </summary>
-    private void ProveriAutoScenu()
-    {
-        bool igra = Igra.Aktivna;
-
-        if (AutoScena.Odluci(_rad.ScenaSaIgre, igra, _igraBilaAktivna, _scenaUgasenaRukom, Scena) == AutoScena.Odluka.Uci)
-        {
-            Scena = true;
-            if (Igra.Pid is { } pid && pid > 0) Fokus.Na(pid);
-        }
-        else if (AutoScena.Odluci(_rad.ScenaSaIgre, igra, _igraBilaAktivna, _scenaUgasenaRukom, Scena) == AutoScena.Odluka.Izadji)
-        {
-            Scena = false;
-        }
-
-        if (!igra) _scenaUgasenaRukom = false;   // next game may open it again
-        _igraBilaAktivna = igra;
-    }
-
-    /// <summary>The Scene was closed by hand (Esc, or its own button): do not open it again for this game.</summary>
-    public void UgasiScenuRukom()
-    {
-        _scenaUgasenaRukom = true;
-        Scena = false;
-    }
-
     private void ProveriZdravlje()
     {
         if (_pomocnik is not { } izvor) return;

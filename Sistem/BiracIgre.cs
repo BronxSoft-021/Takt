@@ -6,21 +6,34 @@ namespace Takt.Sistem;
 /// <summary>
 /// Which of the programs drawing frames is "the game". The service sees every program that presents frames;
 /// the window knows which one the user is looking at. The game is the program in the foreground that draws at
-/// least a few frames a second and is not one of the everyday ones (browsers, Takt itself, Windows' own) -
-/// unless it covers its whole screen, which a browser playing a game full-screen also may.
-/// With two screens the user looks at Takt on the other one: clicking Takt does not end the game, the last
-/// game stays until it stops drawing.
+/// least a few frames a second **and covers its whole screen** (borderless or exclusive full screen), and is not
+/// one of the everyday ones (browsers, video players, chat, Takt itself, Windows' own) nor one the user marked
+/// "Nije igra". With two screens the user looks at Takt on the other one: clicking Takt does not end the game,
+/// the last game stays until it stops drawing.
+/// Until 21. 11. 2026 a window was enough: Viber (48 FPS while chatting), RadioBOSS and Slack were recorded as
+/// game sessions - 30 of them in three days - and the Scene opened by itself over them.
 /// </summary>
 public sealed class BiracIgre
 {
     private static readonly HashSet<string> Svakodnevni = new(StringComparer.OrdinalIgnoreCase)
     {
         "Takt", "TaktSluzba", "dwm", "explorer", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost",
-        "TextInputHost", "ApplicationFrameHost", "msedge", "msedgewebview2", "chrome", "firefox", "opera", "brave",
-        "vivaldi", "Claude", "Discord", "Spotify", "Teams", "steamwebhelper", "obs64",
+        "TextInputHost", "ApplicationFrameHost", "LockApp",
+        // browsers: a full-screen browser is a video far more often than a game
+        "msedge", "msedgewebview2", "chrome", "firefox", "opera", "brave", "vivaldi",
+        // video players: full screen and 24-60 frames a second, like a game
+        "vlc", "mpc-hc", "mpc-hc64", "mpc-be", "mpc-be64", "PotPlayer", "PotPlayerMini", "PotPlayerMini64", "mpv",
+        "wmplayer", "Video.UI", "Microsoft.Media.Player", "kodi",
+        // chat and everyday programs
+        "Claude", "Discord", "Spotify", "Teams", "ms-teams", "Slack", "Viber", "Telegram", "WhatsApp", "Zoom",
+        "steamwebhelper", "obs64",
     };
 
+    private readonly Func<IEnumerable<string>> _nisuIgre;
     private int? _pid;
+
+    /// <param name="nisuIgre">The names the user marked "Nije igra" (as the session list shows them).</param>
+    public BiracIgre(Func<IEnumerable<string>>? nisuIgre = null) => _nisuIgre = nisuIgre ?? (() => []);
 
     /// <summary>The game among <paramref name="igre"/>, or null. Called once per reading.</summary>
     public Protokol.Igra? Izaberi(Protokol.Igra[] igre) =>
@@ -30,7 +43,7 @@ public sealed class BiracIgre
     public Protokol.Igra? Izaberi(Protokol.Igra[] igre, int? prednji, Func<int, bool> ceoEkran)
     {
         // The game we already have keeps its place while it still draws, whoever is in front.
-        if (_pid is { } staro && igre.FirstOrDefault(i => i.Pid == staro) is { } ista && ista.Fps >= 1)
+        if (_pid is { } staro && igre.FirstOrDefault(i => i.Pid == staro) is { } ista && ista.Fps >= 1 && !NijeIgra(ista.Ime))
         {
             // ... unless another program came to the front and plays: then that one is the game now.
             if (prednji is { } p && p != staro && igre.FirstOrDefault(i => i.Pid == p) is { } nova && JeIgra(nova, ceoEkran))
@@ -51,8 +64,17 @@ public sealed class BiracIgre
         return igra;
     }
 
-    private static bool JeIgra(Protokol.Igra igra, Func<int, bool> ceoEkran) =>
-        igra.Fps >= 5 && (!Svakodnevni.Contains(igra.Ime) || ceoEkran(igra.Pid));
+    private bool JeIgra(Protokol.Igra igra, Func<int, bool> ceoEkran) =>
+        igra.Fps >= 5 && !NijeIgra(igra.Ime) && ceoEkran(igra.Pid);
+
+    /// <summary>Everyday programs and the ones the user marked, by the raw process name or the shown one.</summary>
+    private bool NijeIgra(string proces)
+    {
+        if (Svakodnevni.Contains(proces)) return true;
+        var ime = Vm.IgraVm.LepoIme(proces);
+        return _nisuIgre().Any(n => n.Equals(proces, StringComparison.OrdinalIgnoreCase) ||
+                                    n.Equals(ime, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static int? Prednji()
     {

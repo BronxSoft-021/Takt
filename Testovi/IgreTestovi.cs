@@ -35,19 +35,39 @@ public static class IgreTestovi
         return Task.CompletedTask;
     }
 
-    /// <summary>The game is the program in front that draws; Takt itself in front does not end it; a browser is not a game.</summary>
+    /// <summary>
+    /// The game is the program in front that draws and covers its whole screen; Takt itself in front does not end
+    /// it; a window (Viber while chatting, RadioBOSS) is not a game, nor a full-screen browser or video player, nor a
+    /// program the user marked "Nije igra".
+    /// </summary>
     public static Task Birac()
     {
         var birac = new BiracIgre();
         var igra = new Protokol.Igra(10, "Hellblade2-Win64-Shipping", null, 58, 17, 25, 41, 0);
         var takt = new Protokol.Igra(20, "Takt", null, 2, 500, 500, 0, 0);
         var pregledac = new Protokol.Igra(30, "chrome", null, 60, 16, 17, 55, 0);
+        var viber = new Protokol.Igra(40, "Viber", null, 48, 20, 60, 5, 0);
+        var radio = new Protokol.Igra(50, "radioboss", null, 42, 24, 40, 27, 0);
+        var drugar = new Protokol.Igra(60, "undergrand_companion", null, 60, 16, 17, 55, 0);
 
-        Proveri.Jednako(10, birac.Izaberi([igra, takt], 10, _ => false)?.Pid, "igra u prvom planu");
+        Proveri.Jednako(10, birac.Izaberi([igra, takt], 10, _ => true)?.Pid, "igra preko celog ekrana, u prvom planu");
         Proveri.Jednako(10, birac.Izaberi([igra, takt], 20, _ => false)?.Pid, "klik na Takt (drugi ekran) ne prekida igru");
-        Proveri.Jednako(null, new BiracIgre().Izaberi([pregledac], 30, _ => false)?.Pid, "pregledač u prozoru nije igra");
-        Proveri.Jednako(30, new BiracIgre().Izaberi([pregledac], 30, _ => true)?.Pid, "pregledač preko celog ekrana jeste");
         Proveri.Jednako(null, birac.Izaberi([takt], 20, _ => false)?.Pid, "kad igra prestane da crta, nema igre");
+
+        // 19-21. 11. 2026: 24 Viber and 6 RadioBOSS "sessions", and the Scene opened over them by itself.
+        Proveri.Jednako(null, new BiracIgre().Izaberi([viber], 40, _ => false)?.Pid, "Viber u prozoru nije igra");
+        Proveri.Jednako(null, new BiracIgre().Izaberi([radio], 50, _ => false)?.Pid, "RadioBOSS u prozoru nije igra");
+        Proveri.Jednako(null, new BiracIgre().Izaberi([igra], 10, _ => false)?.Pid, "ni igra u prozoru (samo ceo ekran)");
+        Proveri.Jednako(null, new BiracIgre().Izaberi([pregledac], 30, _ => true)?.Pid, "pregledač preko celog ekrana je video, ne igra");
+
+        // "Nije igra": by the name the session list shows, also while the program is already the game.
+        var nisuIgre = new List<string>();
+        var sa = new BiracIgre(() => nisuIgre);
+        Proveri.Jednako(60, sa.Izaberi([drugar], 60, _ => true)?.Pid, "nepoznat program preko celog ekrana je igra");
+        nisuIgre.Add("undergrand_companion");
+        Proveri.Jednako(null, sa.Izaberi([drugar], 60, _ => true)?.Pid, "posle „Nije igra“ više nije, ni dok već crta");
+        nisuIgre.Add("Hellblade2");
+        Proveri.Jednako(null, sa.Izaberi([igra], 10, _ => true)?.Pid, "„Nije igra“ po skraćenom imenu važi i za pravo ime procesa");
 
         Proveri.Jednako("Hellblade2", IgraVm.LepoIme("Hellblade2-Win64-Shipping"), "ime bez repa endžina");
 
@@ -106,6 +126,12 @@ public static class IgreTestovi
         for (int s = 0; s < 40; s++) { igra.Postavi(new Protokol.Igra(6, "Kratko", null, 60, 16, 18, 50, 0)); kratak.Uzmi(igra, [], t.AddSeconds(s)); }
         for (int s = 40; s < 60; s++) { igra.Postavi(null); kratak.Uzmi(igra, [], t.AddSeconds(s)); }
         Proveri.Jednako(0, kratak.Ucitaj().Count, "kraće od minuta se ne čuva");
+
+        // "Nije igra" removes only that program's sessions (hard delete in the test, the Recycle Bin in the program).
+        Proveri.Jednako(0, snimac.Obrisi("Viber", uKorpu: false), "tuđe sesije ostaju");
+        Proveri.Jednako(1, snimac.Ucitaj().Count, "Dead Space je još tu");
+        Proveri.Jednako(1, snimac.Obrisi("dead space", uKorpu: false), "brišu se sesije tog programa");
+        Proveri.Jednako(0, snimac.Ucitaj().Count, "i nema ih više");
         return Task.CompletedTask;
     }
 

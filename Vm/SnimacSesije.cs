@@ -249,5 +249,44 @@ public sealed class SnimacSesije : ObservableObject
         return sesije.OrderByDescending(s => s.Pocetak).ToList();
     }
 
+    /// <summary>
+    /// Moves every saved session of <paramref name="igra"/> to the Recycle Bin (the person said it is not a game,
+    /// so these were never game sessions). Returns how many went. The Recycle Bin, not a hard delete: a wrong click
+    /// can be undone from there.
+    /// </summary>
+    public int Obrisi(string igra, bool uKorpu = true)
+    {
+        int obrisano = 0;
+        try
+        {
+            if (!Directory.Exists(_folder)) return 0;
+            foreach (var fajl in Directory.EnumerateFiles(_folder, "*.json").ToList())
+            {
+                try
+                {
+                    if (JsonSerializer.Deserialize<IzvestajSesije>(File.ReadAllText(fajl)) is not { } s ||
+                        !s.Igra.Equals(igra, StringComparison.OrdinalIgnoreCase)) continue;
+
+                    if (uKorpu)
+                        Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(fajl,
+                            Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                            Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    else
+                        File.Delete(fajl);
+                    obrisano++;
+                }
+                catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+                {
+                    Dnevnik.Greska("Brisanje sesije " + Path.GetFileName(fajl), ex);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Brisanje sesija", ex);
+        }
+        return obrisano;
+    }
+
     private static string Formatiraj(TimeSpan t) => $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}";
 }

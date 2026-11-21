@@ -105,34 +105,36 @@ public static class PrikazTestovi
     }
 
     /// <summary>
-    /// The Scene by itself: a game starts and it opens, the game stops drawing and it goes. A person who pressed Esc
-    /// keeps it closed until the next game. The caller gives the focus back to the game afterwards, or the game would
-    /// minimise and stop drawing - the Scene would then be what broke the game.
+    /// The Scene by itself: a game starts and it opens, once; the game is gone for 15 s and it goes. A gap shorter
+    /// than that (Alt+Tab, loading) changes nothing - before 21. 11. 2026 every gap closed it and the next frame
+    /// reopened it, and Esc was forgotten at every gap. The caller gives the focus back to the game afterwards.
     /// </summary>
     public static Task ScenaSama()
     {
+        var t = new DateTime(2026, 11, 21, 20, 0, 0);
+
         // Off: nothing ever happens, whatever the game does.
-        Proveri.Jednako(AutoScena.Odluka.Nista,
-            AutoScena.Odluci(ukljuceno: false, igraAktivna: true, bilaAktivna: false, ugasenaRukom: false, uSceni: false),
-            "isključeno ne dira ništa");
+        var iskljuceno = new AutoScena();
+        Proveri.Jednako(AutoScena.Odluka.Nista, iskljuceno.Odluci(false, igraAktivna: true, uSceni: false, t), "isključeno ne dira ništa");
 
-        // A game appears: the Scene opens, once.
-        Proveri.Jednako(AutoScena.Odluka.Uci,
-            AutoScena.Odluci(true, igraAktivna: true, bilaAktivna: false, ugasenaRukom: false, uSceni: false),
-            "igra je počela - ulaz u Scenu");
-        Proveri.Jednako(AutoScena.Odluka.Nista,
-            AutoScena.Odluci(true, igraAktivna: true, bilaAktivna: true, ugasenaRukom: false, uSceni: true),
-            "dok igra traje, ništa se ne menja");
+        var a = new AutoScena();
+        Proveri.Jednako(AutoScena.Odluka.Uci, a.Odluci(true, igraAktivna: true, uSceni: false, t), "igra je počela - ulaz u Scenu");
+        Proveri.Jednako(AutoScena.Odluka.Nista, a.Odluci(true, igraAktivna: true, uSceni: true, t.AddSeconds(1)), "dok igra traje, ništa se ne menja");
 
-        // The game stops drawing: the Scene goes.
-        Proveri.Jednako(AutoScena.Odluka.Izadji,
-            AutoScena.Odluci(true, igraAktivna: false, bilaAktivna: true, ugasenaRukom: false, uSceni: true),
-            "igra je prestala - izlaz iz Scene");
+        // Esc, then an Alt+Tab of five seconds: the same game does not reopen it.
+        Proveri.Jednako(AutoScena.Odluka.Nista, a.Odluci(true, igraAktivna: false, uSceni: false, t.AddSeconds(2)), "igra je zastala");
+        Proveri.Jednako(AutoScena.Odluka.Nista, a.Odluci(true, igraAktivna: false, uSceni: false, t.AddSeconds(7)), "još je ista igra");
+        Proveri.Jednako(AutoScena.Odluka.Nista, a.Odluci(true, igraAktivna: true, uSceni: false, t.AddSeconds(8)), "posle Esc i Alt+Tab Scena se ne vraća sama");
 
-        // A person closed it with Esc: the same game must not reopen it.
-        Proveri.Jednako(AutoScena.Odluka.Nista,
-            AutoScena.Odluci(true, igraAktivna: true, bilaAktivna: false, ugasenaRukom: true, uSceni: false),
-            "Esc se poštuje do kraja igre");
+        // A loading screen with the Scene on: it stays.
+        var b = new AutoScena();
+        b.Odluci(true, igraAktivna: true, uSceni: false, t);
+        Proveri.Jednako(AutoScena.Odluka.Nista, b.Odluci(true, igraAktivna: false, uSceni: true, t.AddSeconds(1)), "kratak prekid ne gasi Scenu");
+        Proveri.Jednako(AutoScena.Odluka.Nista, b.Odluci(true, igraAktivna: false, uSceni: true, t.AddSeconds(10)), "ni posle 9 s");
+
+        // 15 s without frames: the game is over and the Scene goes; the next game opens it again.
+        Proveri.Jednako(AutoScena.Odluka.Izadji, b.Odluci(true, igraAktivna: false, uSceni: true, t.AddSeconds(16)), "igra je gotova - izlaz iz Scene");
+        Proveri.Jednako(AutoScena.Odluka.Uci, b.Odluci(true, igraAktivna: true, uSceni: false, t.AddSeconds(60)), "sledeća igra je opet otvara");
         return Task.CompletedTask;
     }
 

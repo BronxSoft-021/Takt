@@ -1,3 +1,16 @@
+BronxSoft Takt 0.41.99 alfa
+21. 11. 2026.
+
+NOVO
+- Dugme "Nije igra" u listi sesija: program koji nije igra Takt vise ne snima i zbog njega ne pali Scenu
+  (pita da li da njegove sesije prebaci u Korpu za otpatke).
+
+DORADE
+- Igra je samo ono sto je preko celog ekrana (Viber, RadioBOSS i Slack su bili snimani kao igre i palili
+  Scenu). Pregledaci i video plejeri nisu igra ni preko celog ekrana.
+- Scena koja se pali sama ceka 15 s pre nego sto zakljuci da je igra gotova (Alt+Tab i ucitavanje je vise
+  ne gase i ne pale, Esc se postuje do kraja igre).
+
 BronxSoft Takt 0.40.97 alfa
 19. 11. 2026.
 
