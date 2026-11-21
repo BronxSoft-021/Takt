@@ -77,6 +77,15 @@ public partial class App : Application
         NapraviTraku();
 
         if (!uTraci || _traka is null) NapraviProzor();
+        else if (Takt.Sistem.Podesavanja.Ucitaj().ScenaSaIgre)
+        {
+            // "Prelazi u Scenu kad igra počne" needs someone watching for the game from the start: the window is
+            // made hidden and reads from the service (no UAC question - the helper is only ever asked for by its
+            // button). Until 21. 11. 2026 nothing watched before the first "Otvori Takt", so a game after a boot
+            // never opened the Scene.
+            NapraviProzor(prikazi: false);
+            _ = _vm!.PokreniAsync();
+        }
 
         if (snimak is not null)
         {
@@ -95,8 +104,11 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Makes the window (and the view models behind it); the sensors are started by whoever shows it first.</summary>
-    private void NapraviProzor()
+    /// <summary>
+    /// Makes the window (and the view models behind it); the sensors are started by whoever shows it first.
+    /// <paramref name="prikazi"/> false: made hidden, for the automatic Scene after a start in the tray.
+    /// </summary>
+    private void NapraviProzor(bool prikazi = true)
     {
         if (_prozor is not null || _vm is not null) return;
 
@@ -113,7 +125,7 @@ public partial class App : Application
         MainWindow = _prozor;
         _prozor.Closing += NaZatvaranje;
         _prozor.Closed += (_, _) => Shutdown();
-        _prozor.Show();
+        if (prikazi) _prozor.Show();
     }
 
     private void NapraviTraku()
@@ -151,6 +163,7 @@ public partial class App : Application
 
         if (!_prozor.IsVisible) _prozor.Show();
         if (_prozor.WindowState == WindowState.Minimized) _prozor.WindowState = WindowState.Normal;
+        _prozor.OtvorenRukom();
         _prozor.Activate();
 
         // The sensors and the helper wake up with the first window: no UAC question at boot.

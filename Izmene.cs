@@ -21,6 +21,12 @@ public static class Izmene
     public static readonly Unos[] Spisak = Numerisi(
     [
         new("alfa", "21. 11. 2026.",
+        [],
+        [
+            "**Scena se podiže iz trake kad igra počne.** Ako je Takt bio sakriven u traci (X) ili spušten na taskbar, Scena se ranije uključila „naslepo“ i ništa se nije pojavilo. Sad se prozor pokaže, a kad igra završi, vrati se tamo gde je bio: u traku ili na taskbar.",
+            "**I posle pokretanja sa Windowsom**: kad je uključeno „Prelazi u Scenu kad igra počne“, Takt od starta prati igre (iz usluge, bez pitanja za administratora). Ranije ništa nije pratilo igre dok prvi put ne otvoriš prozor.",
+        ]),
+        new("alfa", "21. 11. 2026.",
         [
             "**Dugme „Nije igra“** u listi sesija: program koji nije igra Takt više ne snima i zbog njega ne pali Scenu. Pita da li da njegove sačuvane sesije prebaci u Korpu za otpatke.",
         ],

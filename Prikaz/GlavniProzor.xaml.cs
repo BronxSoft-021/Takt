@@ -44,6 +44,18 @@ public partial class GlavniProzor : Window
 
     private Rect? _preMesto;
 
+    /// <summary>The window was hidden in the tray (or never shown, started with Windows) when the Scene came on.</summary>
+    private bool _bioSkriven;
+
+    /// <summary>"Otvori Takt" from the tray during a Scene that came from the tray: the person wants the window, so
+    /// it stays when the Scene ends.</summary>
+    public void OtvorenRukom() => _bioSkriven = false;
+
+    /// <summary>
+    /// Into the Scene and back. A window hidden in the tray or minimized comes up for it - the automatic Scene
+    /// used to change the state of a hidden window and nothing appeared (21. 11. 2026) - and goes back where it
+    /// was when the Scene ends: to the tray, or to the taskbar.
+    /// </summary>
     private void PrimeniScenu(bool scena)
     {
         if (scena)
@@ -51,8 +63,18 @@ public partial class GlavniProzor : Window
             if (_preScene is not null) return;
             _preScene = (WindowState, WindowStyle, ResizeMode);
             _preMesto = new Rect(Left, Top, Width, Height);
+            _bioSkriven = !IsVisible;
 
             NaDrugiEkran();
+
+            if (_bioSkriven)
+            {
+                // Shown without taking the focus from the game (the maximize below may still take it; the
+                // ViewModel gives it back to the game right after).
+                ShowActivated = false;
+                Show();
+                ShowActivated = true;
+            }
 
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
@@ -66,7 +88,7 @@ public partial class GlavniProzor : Window
         _preScene = null;
         WindowStyle = pre.Stil;
         ResizeMode = pre.Velicina;
-        WindowState = pre.Stanje == WindowState.Minimized ? WindowState.Normal : pre.Stanje;
+        WindowState = pre.Stanje;
 
         // Back where it was before the Scene: the Scene may have taken the other screen. The place is set after the
         // window has come out of the maximized state - WPF re-applies its own "restore bounds" on that change and
@@ -83,6 +105,13 @@ public partial class GlavniProzor : Window
             }), System.Windows.Threading.DispatcherPriority.Background);
         }
         _preMesto = null;
+
+        // It came from the tray: back to the tray.
+        if (_bioSkriven)
+        {
+            _bioSkriven = false;
+            Hide();
+        }
     }
 
     /// <summary>
