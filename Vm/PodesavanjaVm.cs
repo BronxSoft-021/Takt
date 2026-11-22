@@ -16,15 +16,19 @@ public sealed class PodesavanjaVm : ObservableObject
     private readonly Sistem.Podesavanja _podesavanja;
     private readonly Func<string> _obrisiIstoriju;
     private readonly Action<int> _promeniOsvezavanje;
+    private readonly Action<string>? _promeniMetar;
     private string _poruka = "";
     private bool _potvrdaBrisanja;
 
     /// <param name="obrisiIstoriju">Deletes the history and says what happened (now, or "the service will").</param>
-    public PodesavanjaVm(Sistem.Podesavanja podesavanja, Func<string> obrisiIstoriju, Action<int> promeniOsvezavanje)
+    /// <param name="promeniMetar">Changes the drive strip at once (and saves just that); null in tests.</param>
+    public PodesavanjaVm(Sistem.Podesavanja podesavanja, Func<string> obrisiIstoriju, Action<int> promeniOsvezavanje,
+        Action<string>? promeniMetar = null)
     {
         _podesavanja = podesavanja;
         _obrisiIstoriju = obrisiIstoriju;
         _promeniOsvezavanje = promeniOsvezavanje;
+        _promeniMetar = promeniMetar;
     }
 
     public int[] OpcijeOsvezavanja { get; } = [1, 2, 5];
@@ -42,13 +46,11 @@ public sealed class PodesavanjaVm : ObservableObject
         }
     }
 
-    /// <summary>The three quantities the drive strip can show, each with its name in the chosen language.</summary>
-    public OpcijaMetra[] OpcijeMetra { get; } =
-    [
-        new("Temperatura", Tekst.T("Temperatura")),
-        new("Zauzeće", Tekst.T("Zauzeće")),
-        new("Životni vek", Tekst.T("Životni vek")),
-    ];
+    /// <summary>The quantities the drive strip can show (the same as its right-click menu), named in the chosen language.</summary>
+    public OpcijaMetra[] OpcijeMetra { get; } = KanalVm.VrsteDiskova.Select(v => new OpcijaMetra(v, NazivMetra(v))).ToArray();
+
+    /// <summary>"Životni vek" is what SMART says of the drive's wear; the menu says so, as people know it by that name.</summary>
+    public static string NazivMetra(string vrsta) => vrsta == "Životni vek" ? Tekst.T("Životni vek (SMART)") : Tekst.T(vrsta);
 
     public OpcijaMetra? IzabraniMetar
     {
@@ -61,7 +63,7 @@ public sealed class PodesavanjaVm : ObservableObject
 
     /// <summary>
     /// What the drive strip measures. One quantity for all drives: a strip mixing "99 %" and "45 °C" bars cannot be
-    /// read (a report called it a mishmash, 19. 11. 2026). Takes effect at the next start, like the language.
+    /// read (a report called it a mishmash, 19. 11. 2026). Takes effect at once (until 22. 11. 2026: at the next start).
     /// </summary>
     public string DiskMetar
     {
@@ -70,12 +72,21 @@ public sealed class PodesavanjaVm : ObservableObject
         {
             if (value is null || _podesavanja.DiskMetar == value) return;
 
-            _podesavanja.DiskMetar = value;
-            _podesavanja.Sacuvaj();
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(IzabraniMetar));
-            Poruka = Tekst.T("Merač na traci diskova važi posle ponovnog pokretanja programa.");
+            if (_promeniMetar is not null) _promeniMetar(value);
+            else
+            {
+                _podesavanja.DiskMetar = value;
+                _podesavanja.Sacuvaj();
+            }
+            MetarPromenjen();
         }
+    }
+
+    /// <summary>The choice changed somewhere (here, or the strip's right-click menu): the list shows it.</summary>
+    public void MetarPromenjen()
+    {
+        OnPropertyChanged(nameof(DiskMetar));
+        OnPropertyChanged(nameof(IzabraniMetar));
     }
 
     public int Osvezavanje

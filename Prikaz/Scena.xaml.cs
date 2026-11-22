@@ -28,6 +28,16 @@ public partial class Scena : UserControl
         }
     }
 
+    /// <summary>Right click on the disk strip: what its meters show (see <see cref="MeniDiskova"/>).</summary>
+    private void NaDesniKlik(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: KanalVm { JeGrupa: true } kanal } mesto && Vm is { } vm)
+        {
+            MeniDiskova.Otvori(mesto, vm, kanal);
+            e.Handled = true;
+        }
+    }
+
     private void NaClip(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: KanalVm kanal }) kanal.UgasiClip();

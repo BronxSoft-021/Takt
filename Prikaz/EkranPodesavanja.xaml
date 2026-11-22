@@ -45,7 +45,7 @@
                     <ListBox Style="{StaticResource Pilule}" ItemsSource="{Binding OpcijeMetra}"
                              SelectedItem="{Binding IzabraniMetar, Mode=TwoWay}" DisplayMemberPath="Naziv"
                              Margin="0,8,0,0" />
-                    <TextBlock Text="{prikaz:T 'Merač na traci diskova važi posle ponovnog pokretanja programa.'}"
+                    <TextBlock Text="{prikaz:T 'Menja se odmah; isto bira i desni klik na traku diskova. Za vreme igre traka pokazuje samo disk sa kog je igra pokrenuta.'}"
                                Foreground="{StaticResource Bled}" FontSize="11" Margin="0,7,0,0" />
 
                     <Border Height="1" Background="{StaticResource Linija}" Margin="0,18,0,16" />

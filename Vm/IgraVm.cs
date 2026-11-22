@@ -15,6 +15,9 @@ public sealed class IgraVm : ObservableObject
     private bool _aktivna;
     private string _ime = "";
     private string? _putanja;
+
+    /// <summary>Where the game's .exe is, when Windows said it (the disk strip shows that drive during the game).</summary>
+    public string? Putanja => Aktivna ? _putanja : null;
     private int _pid = -1;
     private string _proces = "";
     private ImageSource? _ikona;

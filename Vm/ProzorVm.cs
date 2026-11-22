@@ -45,7 +45,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         }
 
         _birac = new BiracIgre(() => Podesavanja.NisuIgre);
-        PodesavanjaVm = new PodesavanjaVm(Podesavanja, ObrisiIstoriju, PromeniOsvezavanje);
+        PodesavanjaVm = new PodesavanjaVm(Podesavanja, ObrisiIstoriju, PromeniOsvezavanje, PromeniDiskMetar);
         Stanje = Tekst.T("Učitavam senzore…");
     }
 
@@ -121,6 +121,39 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         if (obrisiSesije) Sesija.Obrisi(igra);
         return Sesija.Ucitaj();
     }
+
+    /// <summary>
+    /// What the disk strip measures (right click on it, or the settings): it changes at once - until 22. 11. 2026
+    /// it waited for the next start. Only that value is written to the settings file, like the "Nije igra" list.
+    /// During a game the strip keeps the game's drive; the choice shows when the game is over.
+    /// </summary>
+    public void PromeniDiskMetar(string metar)
+    {
+        if (!KanalVm.VrsteDiskova.Contains(metar)) return;
+
+        bool promena = _rad.DiskMetar != metar;
+        Podesavanja.DiskMetar = metar;
+        _rad.DiskMetar = metar;
+        if (ReferenceEquals(_rad, Podesavanja))
+        {
+            try
+            {
+                var naDisku = Sistem.Podesavanja.Ucitaj();
+                naDisku.DiskMetar = metar;
+                naDisku.Sacuvaj();
+            }
+            catch (Exception ex)
+            {
+                Dnevnik.Greska("Čuvanje merača diskova", ex);
+            }
+        }
+
+        PodesavanjaVm.MetarPromenjen();
+        if (promena && _diskIgre is null) ZameniDiskove(null);
+    }
+
+    /// <summary>The disk strip as it is now: the game's drive, or the group.</summary>
+    public KanalVm? KanalDiskova => Kanali.FirstOrDefault(k => k.Kljuc == $"{Grupa.Diskovi}|");
 
     /// <summary>
     /// The Scene: the console large over the whole second screen, read from a distance while playing. Remembered
@@ -525,6 +558,8 @@ public sealed class ProzorVm : ObservableObject, IDisposable
             senzori.Add(new SenzorVm(_nadzor.Senzori[i], i, _nadzor.Istorija[i]));
 
         Kanali.Clear();
+        _diskIgre = null;
+        _bezIgreOd = null;
         foreach (var kanal in KanalVm.Napravi(senzori, _nadzor.Poslednji, _rad.DiskMetar))
         {
             kanal.Utisan = Podesavanja.Utisani.Contains(kanal.Kljuc);
@@ -663,6 +698,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
             : _rad.ProbniPodaci ? ProbnaIgra(snimak.Vreme) : null);
         Sesija?.Uzmi(Igra, Kanali, sada);
         ProveriAutoScenu(sada);
+        ProveriDiskIgre(sada);
         ProveriZdravlje();
         OsveziZdravlje();
     }
@@ -690,6 +726,82 @@ public sealed class ProzorVm : ObservableObject, IDisposable
                 Scena = false;
                 break;
         }
+    }
+
+    private string? _putanjaIgre;
+    private int? _diskPutanje;
+
+    /// <summary>The drive the disk strip now shows for a game; null while it shows the usual group.</summary>
+    private int? _diskIgre;
+    private DateTime? _bezIgreOd;
+
+    /// <summary>
+    /// A game is on: the disk strip shows only the drive the game was started from (temperature, read, write,
+    /// lifetime), and the usual group comes back when the game is over - with the Scene's patience, so an Alt+Tab
+    /// or a loading screen does not swap it back and forth. A game on a drive the console does not have (network,
+    /// a USB box without sensors) leaves the strip as it is.
+    /// </summary>
+    private void ProveriDiskIgre(DateTime sada)
+    {
+        int? zeljeni = null;
+        if (Igra.Putanja is { } putanja)
+        {
+            if (!string.Equals(putanja, _putanjaIgre, StringComparison.OrdinalIgnoreCase))
+            {
+                _putanjaIgre = putanja;
+                _diskPutanje = DiskBrzina.BrojDiska(putanja);
+            }
+
+            zeljeni = _diskPutanje is { } broj && KanalDiskova?.Podkanali.Any(p => p.BrojDiska == broj) == true ? broj : null;
+            _bezIgreOd = null;
+        }
+        else if (_diskIgre is not null)
+        {
+            _bezIgreOd ??= sada;
+            if (sada - _bezIgreOd < AutoScena.Strpljenje) return;
+            _bezIgreOd = null;
+        }
+
+        if (zeljeni == _diskIgre) return;
+        _diskIgre = zeljeni;
+        ZameniDiskove(zeljeni);
+    }
+
+    /// <summary>
+    /// Builds the disk strip again in its place: the game's drive (<paramref name="broj"/>) or the usual group in
+    /// the chosen quantity. The disks inside are the same objects, so their charts and history stay.
+    /// </summary>
+    private void ZameniDiskove(int? broj)
+    {
+        int mesto = -1;
+        for (int i = 0; i < Kanali.Count && mesto < 0; i++)
+            if (Kanali[i].Kljuc == $"{Grupa.Diskovi}|") mesto = i;
+        if (mesto < 0) return;
+
+        var stari = Kanali[mesto];
+        if (stari.Podkanali.Count == 0) return;
+
+        var disk = broj is { } b ? stari.Podkanali.FirstOrDefault(p => p.BrojDiska == b) : null;
+        var novi = disk is not null
+            ? KanalVm.DiskaIgre(stari.Podkanali, disk)
+            : KanalVm.GrupaDiskova(stari.Podkanali, _rad.DiskMetar);
+        novi.PreuzmiOd(stari);
+
+        Kanali[mesto] = novi;
+        if (ReferenceEquals(_prePodesavanja, stari)) _prePodesavanja = novi;
+
+        // In solo: the panel follows the new strip. Not through Kanal, which reads the sensors once more and would
+        // count this second twice for the game and the session.
+        if (ReferenceEquals(_kanal, stari))
+        {
+            _kanal = novi;
+            novi.Solo = true;
+            Prikaz = novi;
+            OnPropertyChanged(nameof(Kanal));
+        }
+
+        OnPropertyChanged(nameof(KanaliScene));
+        OsveziZdravlje();
     }
 
     /// <summary>

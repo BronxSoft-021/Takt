@@ -103,7 +103,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <Border Margin="0,0,8,0" Style="{StaticResource Kartica}" Padding="12,12,12,14" Cursor="Hand"
-                            ToolTip="{Binding OpisKanala}" MouseLeftButtonUp="NaKanal">
+                            ToolTip="{Binding OpisKanala}" MouseLeftButtonUp="NaKanal" MouseRightButtonUp="NaDesniKlik">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />

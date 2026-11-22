@@ -1,3 +1,23 @@
+BronxSoft Takt 0.43.103 alfa
+22. 11. 2026.
+
+NOVO
+- Desni klik na traku "Diskovi" bira sta meraci pokazuju: temperaturu, brzinu citanja, brzinu upisa,
+  zivotni vek (SMART) ili zauzece. Menja se odmah i pamti se.
+- Disk igre: dok igra radi, traka "Diskovi" pokazuje samo disk sa kog je igra pokrenuta (temperatura,
+  citanje, upis, zivotni vek); posle igre se vracaju svi diskovi.
+
+DORADE
+- Brzina citanja i upisa stize svake sekunde iz Windowsovih brojaca; disk se ne pita nista i ne budi se.
+- Izbor meraca diskova u Podesavanjima vazi odmah, bez ponovnog pokretanja.
+
+BronxSoft Takt 0.41.101 alfa
+21. 11. 2026.
+
+DORADE
+- Scena se podize iz trake (ili sa taskbara) kad igra pocne i vraca se tamo posle igre.
+- I posle pokretanja sa Windowsom Takt prati igre, ako je ukljuceno "Prelazi u Scenu kad igra pocne".
+
 BronxSoft Takt 0.41.99 alfa
 21. 11. 2026.
 

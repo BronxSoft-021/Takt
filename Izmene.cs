@@ -20,6 +20,15 @@ public static class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("alfa", "22. 11. 2026.",
+        [
+            "**Desni klik na traku „Diskovi“** bira šta merači pokazuju: temperaturu, brzinu čitanja, brzinu upisa, životni vek (SMART) ili zauzeće. Menja se odmah, a izbor se pamti.",
+            "**Disk igre**: dok igra radi, traka „Diskovi“ pokazuje samo disk sa kog je igra pokrenuta, sa četiri merača jedan do drugog: temperatura, čitanje, upis i životni vek. Kad se igra završi (posle istih 15 s kao Scena), vraćaju se svi diskovi.",
+        ],
+        [
+            "Brzina čitanja i upisa stiže svake sekunde, iz Windowsovih brojača. Disk se ništa ne pita, pa uspavan disk ostaje uspavan (ranije je brzina bila prosek od deset minuta).",
+            "Izbor merača diskova u Podešavanjima važi odmah, a ne posle ponovnog pokretanja programa.",
+        ]),
         new("alfa", "21. 11. 2026.",
         [],
         [

@@ -16,6 +16,8 @@ public sealed class LhmIzvor : IIzvorSenzora
     private readonly List<ISensor?> _izvori = [];
     private readonly List<double> _faktori = [];
     private readonly List<(int Mesto, int Gore, int Dole)> _izvedeni = [];
+    private readonly List<(int Mesto, int Disk, bool Upis)> _brzine = [];
+    private readonly DiskBrzina _brzinaDiska = new();
     private string? _poruka;
     private DateTime _sledeciDiskovi = DateTime.MinValue;
 
@@ -27,8 +29,9 @@ public sealed class LhmIzvor : IIzvorSenzora
 
     /// <summary>One sensor on its way in: the library's own, or one worked out from two others.</summary>
     /// <c>Faktor</c> turns the library's unit into ours (GB → MB, B/s → MB/s).
+    /// <c>Disk</c> marks a disk's read or write speed, which comes from Windows (<see cref="DiskBrzina"/>).
     private sealed record Stavka(Senzor Senzor, ISensor? Izvor, SenzorKljuc? Gore = null, SenzorKljuc? Dole = null,
-        double Faktor = 1);
+        double Faktor = 1, int? Disk = null, bool Upis = false);
 
     public LhmIzvor()
     {
@@ -77,6 +80,7 @@ public sealed class LhmIzvor : IIzvorSenzora
 
             foreach (var stavka in stavke)
             {
+                if (stavka.Disk is { } disk) _brzine.Add((mesta[stavka.Senzor.Kljuc.Tekst], disk, stavka.Upis));
                 if (stavka is not { Gore: { } gore, Dole: { } dole }) continue;
                 if (!mesta.TryGetValue(gore.Tekst, out int goreMesto)) continue;
                 if (!mesta.TryGetValue(dole.Tekst, out int doleMesto)) continue;
@@ -134,6 +138,13 @@ public sealed class LhmIzvor : IIzvorSenzora
 
             foreach (var (mesto, gore, dole) in _izvedeni)
                 vrednosti[mesto] = Procenat(vrednosti[gore], vrednosti[dole]);
+
+            // Every second, unlike the rest of the drive: Windows' counters, the drive is not asked anything.
+            foreach (var (mesto, disk, upis) in _brzine)
+            {
+                var (citanje, upisano) = _brzinaDiska.Uzmi(disk);
+                vrednosti[mesto] = upis ? upisano : citanje;
+            }
 
             BezDrajveraNemaNapona(vrednosti);
         }
@@ -213,6 +224,10 @@ public sealed class LhmIzvor : IIzvorSenzora
                 // would be a ten-minute average drawn as a live bar - a lie.
                 if (g == Grupa.Diskovi && senzor.Name.Contains("Activity", StringComparison.Ordinal)) continue;
 
+                // The library's own read and write rates come from the same slow clock: replaced below by
+                // Windows' counters, read every second.
+                if (g == Grupa.Diskovi && senzor.Name is "Read Rate" or "Write Rate") continue;
+
                 // The board's Super I/O reports the power rails as rough ADC guesses (+3.3 V, +5 V, +12 V, -12 V,
                 // 3VSB…): rarely within ten percent, and nothing a person can act on - a real check needs a
                 // multimeter. They are left out instead of crowding the fan channel. The processor's and the card's
@@ -225,6 +240,17 @@ public sealed class LhmIzvor : IIzvorSenzora
                 stavke.Add(new Stavka(new Senzor(new SenzorKljuc(g, uredjaj, ime, senzor.Identifier.ToString()), jedinica),
                     senzor, Faktor: faktor));
             }
+        }
+
+        // Read and write speed of a drive, from Windows (see DiskBrzina). The key is the library's own path with
+        // a part of ours ("/nvme/3/takt/citanje"), so the speed sits under the same drive as its temperature.
+        if (grupa == Grupa.Diskovi && DiskBrzina.IzIdenta(hardver.Identifier.ToString()) is { } broj)
+        {
+            string put = hardver.Identifier.ToString();
+            stavke.Add(new Stavka(new Senzor(new SenzorKljuc(Grupa.Diskovi, uredjaj, Tekst.T("Brzina čitanja"),
+                put + "/takt/citanje"), Jedinica.MegabajtUSekundi), null, Disk: broj));
+            stavke.Add(new Stavka(new Senzor(new SenzorKljuc(Grupa.Diskovi, uredjaj, Tekst.T("Brzina upisa"),
+                put + "/takt/upis"), Jedinica.MegabajtUSekundi), null, Disk: broj, Upis: true));
         }
 
         foreach (var pod in hardver.SubHardware)
@@ -508,6 +534,7 @@ public sealed class LhmIzvor : IIzvorSenzora
 
     public void Dispose()
     {
+        _brzinaDiska.Dispose();
         try
         {
             _racunar?.Close();

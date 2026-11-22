@@ -31,7 +31,8 @@ public sealed class MeracVm : ObservableObject
             _ => (0.0, 100.0),
         };
 
-        ImaSkalu = senzor.Senzor.Jedinica is Jedinica.Procenat or Jedinica.Celzijus or Jedinica.Obrtaj;
+        ImaSkalu = senzor.Senzor.Jedinica is Jedinica.Procenat or Jedinica.Celzijus or Jedinica.Obrtaj
+            or Jedinica.MegabajtUSekundi;
     }
 
     public SenzorVm Senzor { get; }
@@ -80,6 +81,14 @@ public sealed class MeracVm : ObservableObject
         if (Senzor.Senzor.Jedinica == Jedinica.Obrtaj && Senzor.Broj is { } obrtaji && obrtaji > _skalaDo)
         {
             _skalaDo = Math.Ceiling(obrtaji * 1.1 / 500) * 500;
+            OnPropertyChanged(nameof(SkalaDo));
+        }
+
+        // Nor has a disk's speed: from 100 MB/s up to the fastest seen, in steps of 100 (a hard disk ends near 250,
+        // a fast NVMe in the thousands - one fixed scale would be a sliver for one or always full for the other).
+        if (Senzor.Senzor.Jedinica == Jedinica.MegabajtUSekundi && Senzor.Broj is { } brzina && brzina > _skalaDo)
+        {
+            _skalaDo = Math.Ceiling(brzina * 1.1 / 100) * 100;
             OnPropertyChanged(nameof(SkalaDo));
         }
 
@@ -202,7 +211,8 @@ public sealed class KanalVm : ObservableObject
     public string Uredjaj => _izabraniPodkanal?.Uredjaj ?? _uredjaj;
 
     /// <summary>The small line under the name: "Ryzen 5 5600", or "6 diskova" for the group.</summary>
-    public string Kratko => JeGrupa ? BrojDiskova(Podkanali.Count)
+    public string Kratko => DiskIgre is { } diskIgre ? Skrati(diskIgre.Uredjaj)
+        : JeGrupa ? BrojDiskova(Podkanali.Count)
         // The board's sensors come as "ASUS TUF GAMING B550-PLUS WIFI II › Nuvoton NCT6798D": far too wide for a
         // strip. The full name stays in the tool tip and the solo panel.
         : _uredjaj.Contains('›') ? Tekst.T("Matična ploča")
@@ -271,7 +281,19 @@ public sealed class KanalVm : ObservableObject
     public string GlavnaVrsta { get; init; } = "Temperatura";
 
     /// <summary>"najtopliji" only when the big number really is a temperature; otherwise the line stays empty.</summary>
-    private string Najtopliji => Glavni is { Senzor.Jedinica: Jedinica.Celzijus } ? Tekst.T("najtopliji") : "";
+    private string Najtopliji => DiskIgre is null && Glavni is { Senzor.Jedinica: Jedinica.Celzijus } ? Tekst.T("najtopliji") : "";
+
+    /// <summary>
+    /// During a game the disk strip shows only the drive the game was started from, with its temperature, read
+    /// and write speed and lifetime side by side (the user's wish, 22. 11. 2026). Null for the usual strip.
+    /// </summary>
+    public KanalVm? DiskIgre { get; private init; }
+
+    /// <summary>The quantities the drive strip can show, in the order of the menu on its right click.</summary>
+    public static readonly string[] VrsteDiskova = ["Temperatura", "Brzina čitanja", "Brzina upisa", "Životni vek", "Zauzeće"];
+
+    /// <summary>The physical disk number of a disk channel (Windows' own: PhysicalDrive3 is 3); null if unknown.</summary>
+    public int? BrojDiska => Detalj.Senzori.Select(s => DiskBrzina.IzIdenta(s.Senzor.Kljuc.Ident)).FirstOrDefault(b => b is not null);
 
     /// <summary>
     /// True when the window gets everything there is to get (driver, and administrator through the service, the
@@ -320,6 +342,14 @@ public sealed class KanalVm : ObservableObject
 
             if (Detalj.Grupa == Grupa.Memorija && Detalj.Senzori.FirstOrDefault(s => s.Ime == "Zauzeto") is { Broj: not null } ram)
                 return ram.Vrednost;
+
+            if (DiskIgre is { } disk)
+            {
+                var c = disk.Detalj.Senzori.FirstOrDefault(s => s.Ime == Tekst.T("Brzina čitanja"));
+                var u = disk.Detalj.Senzori.FirstOrDefault(s => s.Ime == Tekst.T("Brzina upisa"));
+                return c is null && u is null ? DrugiTekst
+                    : Tekst.P("čita {0} · piše {1}", c?.Vrednost ?? Format.Nema, u?.Vrednost ?? Format.Nema);
+            }
 
             if (JeGrupa && Glavni is { } najtopliji)
                 return Skrati(najtopliji.Uredjaj);
@@ -531,18 +561,7 @@ public sealed class KanalVm : ObservableObject
         // drive itself, and drives are now asked once in ten minutes (see LhmIzvor).
         var diskovi = PoUredjaju(Grupa.Diskovi, (i, _) => $"Disk {i + 1}", ["Zauzeće"], ["Temperatura"], "za", "°C");
 
-        // The sensor's name arrives translated from the service ("Temperature" when the program speaks English), so
-        // the choice is compared in the same language. Comparing "Temperatura" with an English list found no
-        // thermometer at all and left the whole strip empty (a report, 19. 11. 2026).
-        var trazeno = Takt.Tekst.T(metar);
-        var meraciDiskova = diskovi.Select((d, i) =>
-        {
-            var senzor = d.Detalj.Senzori.FirstOrDefault(s => s.Ime == trazeno);
-            return senzor is null ? null : new MeracVm(senzor, (i + 1).ToString());
-        }).ToList();
-        kanali.Add(new KanalVm($"{Grupa.Diskovi}|", "Diskovi", GrupaOpis.Naslov(Grupa.Diskovi),
-            diskovi.FirstOrDefault()?.Detalj ?? new EkranVm(Grupa.Diskovi, []), meraciDiskova, diskovi)
-            { GlavnaVrsta = metar });
+        kanali.Add(GrupaDiskova(diskovi, metar));
 
         // Fans live on the board and on the cards; the strip shows the first two the board gives.
         var ventilatori = sviSenzori.Where(s => s.Senzor.Grupa == Grupa.Hladjenje).ToList();
@@ -557,7 +576,56 @@ public sealed class KanalVm : ObservableObject
         return kanali;
     }
 
-    /// <summary>The first of the wanted names that this device has.</summary>
+    /// <summary>
+    /// The disk group: one meter per disk, all in the quantity the user picked (right click on the strip, or the
+    /// settings). Its key is the same with any choice, so a muted strip stays muted.
+    /// </summary>
+    public static KanalVm GrupaDiskova(IReadOnlyList<KanalVm> diskovi, string metar)
+    {
+        // The sensor's name arrives translated from the service ("Temperature" when the program speaks English), so
+        // the choice is compared in the same language. Comparing "Temperatura" with an English list found no
+        // thermometer at all and left the whole strip empty (a report, 19. 11. 2026).
+        var trazeno = Takt.Tekst.T(metar);
+        var meraci = diskovi.Select((d, i) =>
+        {
+            var senzor = d.Detalj.Senzori.FirstOrDefault(s => s.Ime == trazeno);
+            return senzor is null ? null : new MeracVm(senzor, (i + 1).ToString());
+        }).ToList();
+        return new KanalVm($"{Grupa.Diskovi}|", "Diskovi", GrupaOpis.Naslov(Grupa.Diskovi),
+            diskovi.FirstOrDefault()?.Detalj ?? new EkranVm(Grupa.Diskovi, []), meraci, diskovi)
+            { GlavnaVrsta = metar };
+    }
+
+    /// <summary>
+    /// The disk strip during a game: only <paramref name="disk"/>, with one meter per quantity - temperature, read,
+    /// write, lifetime (those the drive has). The other disks stay inside, so the solo panel can still show them.
+    /// </summary>
+    public static KanalVm DiskaIgre(IReadOnlyList<KanalVm> diskovi, KanalVm disk)
+    {
+        MeracVm? Merac(string ime, string oznaka) =>
+            disk.Detalj.Senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T(ime)) is { } s ? new MeracVm(s, Takt.Tekst.T(oznaka)) : null;
+
+        var grupa = new KanalVm($"{Grupa.Diskovi}|", Takt.Tekst.T("Disk igre"), disk.Uredjaj, disk.Detalj,
+            [Merac("Temperatura", "°C"), Merac("Brzina čitanja", "čita"), Merac("Brzina upisa", "piše"), Merac("Životni vek", "vek")],
+            diskovi)
+        { GlavnaVrsta = "Temperatura", DiskIgre = disk };
+        grupa.IzabraniPodkanal = disk;
+        return grupa;
+    }
+
+    /// <summary>
+    /// A rebuilt strip (another quantity, or the game's disk) takes over what the old one had: muted, solo, the lit
+    /// clip and the chosen disk - a person who lit nothing should not see anything change but the meters.
+    /// </summary>
+    public void PreuzmiOd(KanalVm stari)
+    {
+        Utisan = stari.Utisan;
+        Solo = stari.Solo;
+        if (stari._clip is not null) { _clip = stari._clip; _clipKada = stari._clipKada; }
+        PostaviZdravlje(stari.Zdravlje, stari._zdravljeNivo);
+        if (DiskIgre is null && stari.IzabraniPodkanal is { } pod && Podkanali.Contains(pod)) IzabraniPodkanal = pod;
+    }
+
     /// <summary>
     /// A meter from the first sensor with one of <paramref name="imena"/>, or - when a machine names its sensors
     /// differently (an older library, an untranslated one) - from the first sensor of the unit the meter is meant

@@ -20,7 +20,7 @@ public sealed class Podesavanja
 
     public string Faza { get; set; } = "alfa";
 
-    /// <summary>The quantity the drive strip measures: "Temperatura", "Zauzeće" or "Životni vek".</summary>
+    /// <summary>The quantity the drive strip measures: one of <see cref="Vm.KanalVm.VrsteDiskova"/>.</summary>
     public string DiskMetar { get; set; } = "Temperatura";
 
     /// <summary>The Scene opens by itself when a game starts, and closes when the game stops drawing.</summary>
@@ -117,7 +117,7 @@ public sealed class Podesavanja
         if (Osvezavanje is not (1 or 2 or 5)) Osvezavanje = 1;
         if (IstorijaDana is not (1 or 7 or 30 or 90)) IstorijaDana = 7;
         if (Jezik is not (Tekst.Srpski or Tekst.Engleski)) Jezik = Tekst.Srpski;
-        if (DiskMetar is not ("Temperatura" or "Zauzeće" or "Životni vek")) DiskMetar = "Temperatura";
+        if (!Vm.KanalVm.VrsteDiskova.Contains(DiskMetar)) DiskMetar = "Temperatura";
         Utisani ??= [];
         NisuIgre ??= [];
         return this;

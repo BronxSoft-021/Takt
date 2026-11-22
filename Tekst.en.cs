@@ -195,8 +195,16 @@ public static class TekstEngleski
 
         ["DISKOVI"] = "DRIVES",
         ["Merač na traci diskova pokazuje:"] = "The drive strip measures:",
-        ["Merač na traci diskova važi posle ponovnog pokretanja programa."] =
-            "The drive strip measure takes effect after the program is restarted.",
+        ["Menja se odmah; isto bira i desni klik na traku diskova. Za vreme igre traka pokazuje samo disk sa kog je igra pokrenuta."] =
+            "Changes at once; a right click on the drive strip picks the same. During a game the strip shows only the drive the game was started from.",
+        ["Životni vek (SMART)"] = "Lifetime (SMART)",
+        ["Disk igre"] = "Game drive",
+        ["čita"] = "read",
+        ["piše"] = "write",
+        ["vek"] = "life",
+        ["čita {0} · piše {1}"] = "read {0} · write {1}",
+        ["Traka diskova pokazuje"] = "The drive strip shows",
+        ["Za vreme igre: samo disk igre"] = "During a game: the game's drive only",
 
         // ---- Table captions (SenzorVm.Vrsta) ----
         ["Zdravlje i SMART"] = "Health and SMART",

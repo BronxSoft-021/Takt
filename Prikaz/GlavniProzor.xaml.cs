@@ -155,6 +155,16 @@ public partial class GlavniProzor : Window
         if (sender is FrameworkElement { DataContext: KanalVm kanal } && Vm is { } vm) vm.Kanal = kanal;
     }
 
+    /// <summary>Right click on the disk strip: what its meters show (see <see cref="MeniDiskova"/>).</summary>
+    private void NaDesniKlik(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: KanalVm { JeGrupa: true } kanal } mesto && Vm is { } vm)
+        {
+            MeniDiskova.Otvori(mesto, vm, kanal);
+            e.Handled = true;
+        }
+    }
+
     private void NaSolo(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: KanalVm kanal } && Vm is { } vm) vm.Kanal = kanal;

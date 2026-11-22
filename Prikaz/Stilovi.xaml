@@ -463,4 +463,50 @@
         </Style.Triggers>
     </Style>
 
+    <!-- The disk strip's right-click menu (MeniDiskova): dark like the console, the chosen item marked in amber. -->
+    <Style TargetType="ContextMenu">
+        <Setter Property="Background" Value="{StaticResource Povrsina}" />
+        <Setter Property="BorderBrush" Value="{StaticResource LinijaJaka}" />
+        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="6" Padding="4">
+                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Pozadina" Background="Transparent" CornerRadius="4" Padding="8,5,16,5">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="Oznaka" Text="&#x25CF;" Width="16" FontSize="9" VerticalAlignment="Center"
+                                       Foreground="{StaticResource Akcenat}" Visibility="Hidden" />
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="False" />
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Oznaka" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Pozadina" Property="Background" Value="{StaticResource PovrsinaHover}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{StaticResource Mutan}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
 </ResourceDictionary>

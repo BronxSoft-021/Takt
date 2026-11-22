@@ -37,6 +37,8 @@ public static class Spisak
         ("pult: kanali i njihovi merači", PultTestovi.Kanali),
         ("pult: prazna mesta za diskove i ventilatore", PultTestovi.PraznaMesta),
         ("pult: šest diskova je jedan kanal", PultTestovi.GrupaDiskova),
+        ("pult: traka diskova po izboru i disk igre", PultTestovi.DiskIgre),
+        ("diskovi: brojači Windowsa bez administratora", PultTestovi.BrojaciWindowsa),
         ("pult: najtopliji je samo među temperaturama", PultTestovi.Najtopliji),
         ("pult: merač bez skale ne crta stub", PultTestovi.BezSkale),
         ("pult: VU vrh drži pa pada", PultTestovi.Vrh),

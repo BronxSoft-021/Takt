@@ -260,4 +260,77 @@ public static class PultTestovi
             $"ventilatori: drugi broj ispod velikog (bilo: „{vent.DrugiTekst}“)");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// The disk strip's right-click choices and the game's drive (22. 11. 2026): the speed meters have a scale that
+    /// grows, the group can show write speed, and during a game the strip is one drive with four meters while the
+    /// others stay inside for the solo panel. A rebuilt strip keeps muted, solo and a lit clip.
+    /// </summary>
+    public static Task DiskIgre()
+    {
+        SenzorVm S(int i, string disk, string ime, Jedinica j, string ident) =>
+            new(new Senzor(new SenzorKljuc(Grupa.Diskovi, disk, ime, ident), j), i, new Prsten(4));
+
+        var senzori = new List<SenzorVm>
+        {
+            S(0, "SSD 870", "Temperatura", Jedinica.Celzijus, "/ssd/1/temperature/0"),
+            S(1, "SSD 870", "Brzina čitanja", Jedinica.MegabajtUSekundi, "/ssd/1/takt/citanje"),
+            S(2, "SSD 870", "Brzina upisa", Jedinica.MegabajtUSekundi, "/ssd/1/takt/upis"),
+            S(3, "SSD 870", "Životni vek", Jedinica.Procenat, "/ssd/1/level/0"),
+            S(4, "970 EVO Plus", "Temperatura", Jedinica.Celzijus, "/nvme/3/temperature/0"),
+            S(5, "970 EVO Plus", "Brzina čitanja", Jedinica.MegabajtUSekundi, "/nvme/3/takt/citanje"),
+            S(6, "970 EVO Plus", "Brzina upisa", Jedinica.MegabajtUSekundi, "/nvme/3/takt/upis"),
+            S(7, "970 EVO Plus", "Životni vek", Jedinica.Procenat, "/nvme/3/level/0"),
+            S(8, "ST12000", "Temperatura", Jedinica.Celzijus, "/hdd/0/temperature/0"),
+        };
+        double?[] v = [34, 2, 0.5, 97, 46, 850, 12, 99, 38];
+        var snimak = new Snimak(DateTime.Now, v);
+
+        Proveri.Jednako(3, DiskBrzina.IzIdenta("/nvme/3/temperature/0"), "broj diska iz putanje biblioteke");
+        Proveri.Jednako(0, DiskBrzina.IzIdenta("/hdd/0/takt/upis"), "hdd 0");
+        Proveri.Jednako<int?>(null, DiskBrzina.IzIdenta("/amdcpu/0/load/1"), "procesor nije disk");
+        Proveri.Jednako<int?>(null, DiskBrzina.IzIdenta(null), "bez putanje");
+
+        var upis = KanalVm.Napravi(senzori, metar: "Brzina upisa").Single(k => k.Naslov == "Diskovi");
+        upis.Osvezi(snimak, v, v, DateTime.Now);
+        Proveri.Jednako(2, upis.Meraci.Count, "upis: merač za svaki disk koji ga ima (HDD bez brzine nema)");
+        Proveri.Da(upis.Meraci.All(m => m.ImaSkalu), "brzina ima stub");
+        Proveri.Jednako(12.0, upis.Glavni?.Broj, "glavni broj je najbrži upis");
+        Proveri.Jednako(3, upis.Podkanali[1].BrojDiska, "drugi disk je PhysicalDrive3");
+
+        var nvme = upis.Podkanali.Single(p => p.BrojDiska == 3);
+        upis.Utisan = true;
+        var igra = KanalVm.DiskaIgre(upis.Podkanali, nvme);
+        igra.PreuzmiOd(upis);
+        igra.Osvezi(snimak, v, v, DateTime.Now);
+        Proveri.Jednako("°C, čita, piše, vek", string.Join(", ", igra.Meraci.Select(m => m.Oznaka)), "četiri merača diska igre");
+        Proveri.Jednako(46.0, igra.Glavni?.Broj, "veliki broj je temperatura diska igre");
+        Proveri.Jednako("970 EVO Plus", igra.Kratko, "ispod naslova: ime diska, ne broj diskova");
+        Proveri.Jednako(3, igra.Podkanali.Count, "ostali diskovi ostaju za solo");
+        Proveri.Da(ReferenceEquals(nvme, igra.IzabraniPodkanal), "solo pokazuje disk igre");
+        Proveri.Da(igra.Utisan, "utišana traka ostaje utišana");
+        Proveri.Da(igra.Dodatak.Contains("850"), $"Scena: brzine ispod broja (bilo: „{igra.Dodatak}“)");
+        Proveri.Jednako("", igra.DrugiTekst, "nema „najtopliji“ za jedan disk");
+
+        var merac = igra.Meraci[1];
+        Proveri.Da(merac.SkalaDo >= 850, $"skala brzine raste do najbržeg (bilo: {merac.SkalaDo})");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The real counters on this computer, without administrator: the system drive has a disk number, and its
+    /// read and write speed come back as numbers (zero is fine) on the second question.
+    /// </summary>
+    public static async Task BrojaciWindowsa()
+    {
+        var broj = DiskBrzina.BrojDiska(Environment.SystemDirectory);
+        Proveri.Da(broj is not null, "sistemski disk ima broj");
+
+        using var brzina = new DiskBrzina();
+        brzina.Uzmi(broj!.Value);
+        await Task.Delay(400);
+        var (citanje, upis) = brzina.Uzmi(broj.Value);
+        Proveri.Da(citanje is >= 0 && upis is >= 0, $"brzine diska {broj}: čita {citanje}, piše {upis}");
+        Console.WriteLine($"      disk {broj} (sistem): čita {citanje:0.00} MB/s, piše {upis:0.00} MB/s");
+    }
 }
