@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:prikaz="clr-namespace:Takt.Prikaz">
 
-    <!-- Past game sessions: the list on the left, the report on the right. DataContext is a SesijeVm. -->
+    <!-- Game sessions (30. 11. 2026): one entry per game on the left; on the right the game's overview and table, and
+         the report of the session chosen in the table. DataContext is a SesijeVm. -->
     <Border Style="{StaticResource Kartica}" Padding="18,16">
         <Grid>
             <Grid.RowDefinitions>
@@ -24,120 +25,157 @@
 
             <Grid Grid.Row="1" Visibility="{Binding Prazno, Converter={StaticResource BoolUNevidljivost}}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="300" />
+                    <ColumnDefinition Width="250" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <ListBox Style="{StaticResource Spisak}" ItemsSource="{Binding Sesije}"
-                         SelectedItem="{Binding Izabrana, Mode=TwoWay}">
+                <!-- Games -->
+                <ListBox Style="{StaticResource Spisak}" ItemsSource="{Binding Igre}"
+                         SelectedItem="{Binding IzabranaIgra, Mode=TwoWay}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel>
-                                <TextBlock Text="{Binding Igra}" FontSize="13" Foreground="{StaticResource Tekst}"
+                                <TextBlock Text="{Binding Ime}" FontSize="13" Foreground="{StaticResource Tekst}"
                                            TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding Pocetak, StringFormat='{}{0:d. M. yyyy. HH:mm}'}"
-                                           Style="{StaticResource Natpis}" />
                                 <TextBlock Text="{Binding Kratko}" Foreground="{StaticResource Mutan}" FontSize="11.5"
                                            Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Text="{Binding Drugo}" Style="{StaticResource Natpis}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <ScrollViewer Grid.Column="1" Margin="24,0,0,0" VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                <StackPanel DataContext="{Binding Izabrana}">
-                    <DockPanel>
+                <Grid Grid.Column="1" Margin="24,0,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- The game: name and "Nije igra" -->
+                    <DockPanel DataContext="{Binding IzabranaIgra}" Margin="0,0,0,4">
                         <!-- A chat or radio program that drew frames in front is not a game: one click and it never counts again. -->
                         <Button DockPanel.Dock="Right" Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Nije igra'}"
                                 Click="NaNijeIgra" Padding="10,3" VerticalAlignment="Center" Margin="12,0,0,0"
                                 ToolTip="{prikaz:T 'Ovaj program nije igra: Takt ga više neće snimati niti zbog njega paliti Scenu.'}" />
-                        <TextBlock Text="{Binding Naslov}" Foreground="{StaticResource Tekst}" FontSize="17"
+                        <TextBlock Text="{Binding Ime}" Foreground="{StaticResource Tekst}" FontSize="19"
                                    FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </DockPanel>
-                    <ItemsControl ItemsSource="{Binding Redovi}" Margin="0,12,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border BorderBrush="{StaticResource Linija}" BorderThickness="0,0,0,1" Padding="0,7">
-                                    <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="13"
-                                               TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
 
-                <!-- The same game across its sessions (30. 11. 2026): sentences against the average, then a table. -->
-                <StackPanel Margin="0,22,0,0" Visibility="{Binding ImaPoredjenje, Converter={StaticResource BoolUVidljivost}}">
-                    <TextBlock Text="{Binding NaslovPoredjenja}" Style="{StaticResource NaslovSekcije}" />
-                    <ItemsControl ItemsSource="{Binding Poredjenje}" Margin="0,8,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="13" Margin="0,3"
-                                           TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <Grid Margin="0,14,0,4">
+                    <!-- The overview and the table, and beside them (a wide window) or under them (a narrow one) the
+                         chosen session's report: see EkranSesija.NaVelicinu. -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <Grid x:Name="Sadrzaj" SizeChanged="NaVelicinu">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="92" />
-                            <ColumnDefinition Width="0" />
-                            <ColumnDefinition Width="40" />
-                            <ColumnDefinition Width="54" />
-                            <ColumnDefinition Width="52" />
-                            <ColumnDefinition Width="74" />
-                            <ColumnDefinition Width="*" MinWidth="60" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{prikaz:T 'Kada'}" Style="{StaticResource Natpis}" />
-                        <TextBlock Grid.Column="1" Text="{prikaz:T 'Trajanje'}" Style="{StaticResource Natpis}" />
-                        <TextBlock Grid.Column="2" Text="FPS" Style="{StaticResource Natpis}" TextAlignment="Right" />
-                        <TextBlock Grid.Column="3" Text="1% low" Style="{StaticResource Natpis}" TextAlignment="Right" />
-                        <TextBlock Grid.Column="4" Text="GPU" Style="{StaticResource Natpis}" TextAlignment="Right" />
-                        <TextBlock Grid.Column="5" Text="{prikaz:T 'Potrošeno'}" Style="{StaticResource Natpis}" TextAlignment="Right" />
-                        <TextBlock Grid.Column="6" Text="{prikaz:T 'Drajver'}" Style="{StaticResource Natpis}" Margin="12,0,0,0" />
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel x:Name="Tabela">
+                            <ItemsControl ItemsSource="{Binding IzabranaIgra.Pregled}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="13" Margin="0,3"
+                                                   TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Grid Margin="0,18,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="40" />
+                                    <ColumnDefinition Width="54" />
+                                    <ColumnDefinition Width="52" />
+                                    <ColumnDefinition Width="66" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{prikaz:T 'Kada'}" Style="{StaticResource Natpis}" Margin="6,0,0,0" />
+                                <TextBlock Grid.Column="1" Text="{prikaz:T 'Trajanje'}" Style="{StaticResource Natpis}" />
+                                <TextBlock Grid.Column="2" Text="FPS" Style="{StaticResource Natpis}" TextAlignment="Right" />
+                                <TextBlock Grid.Column="3" Text="1% low" Style="{StaticResource Natpis}" TextAlignment="Right" />
+                                <TextBlock Grid.Column="4" Text="GPU" Style="{StaticResource Natpis}" TextAlignment="Right" />
+                                <TextBlock Grid.Column="5" Text="{prikaz:T 'Potrošeno'}" Style="{StaticResource Natpis}" TextAlignment="Right" />
+                                <TextBlock Grid.Column="6" Text="{prikaz:T 'Drajver'}" Style="{StaticResource Natpis}" Margin="12,0,0,0" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding IstaIgra}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Red" BorderBrush="{StaticResource Linija}" BorderThickness="0,1,0,0" Padding="0,6"
+                                                Background="Transparent" Cursor="Hand" MouseLeftButtonUp="NaRed"
+                                                ToolTip="{prikaz:T 'Klikni za izveštaj te sesije'}">
+                                            <Grid TextElement.FontSize="12.5" TextElement.Foreground="{StaticResource Mutan}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="92" />
+                                                    <ColumnDefinition Width="80" />
+                                                    <ColumnDefinition Width="40" />
+                                                    <ColumnDefinition Width="54" />
+                                                    <ColumnDefinition Width="52" />
+                                                    <ColumnDefinition Width="66" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock x:Name="Datum" Text="{Binding Datum}" Margin="6,0,0,0" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Trajanje}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Fps}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Low}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Grid.Column="4" Text="{Binding Gpu}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Grid.Column="5" Text="{Binding Struja}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock x:Name="Drajver" Grid.Column="6" Text="{Binding Drajver}" Margin="12,0,0,0"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </Grid>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="Red" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Red" Property="Background" Value="{StaticResource PovrsinaHover}" />
+                                            </Trigger>
+                                            <DataTrigger Binding="{Binding Ova}" Value="True">
+                                                <Setter TargetName="Red" Property="Background" Value="{StaticResource Izabrano}" />
+                                                <Setter TargetName="Datum" Property="Foreground" Value="{StaticResource Akcenat}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding NoviDrajver}" Value="True">
+                                                <Setter TargetName="Drajver" Property="Foreground" Value="{StaticResource Upozorenje}" />
+                                                <Setter TargetName="Drajver" Property="ToolTip" Value="{prikaz:T 'Novi drajver od prethodne sesije'}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                    <!-- The chosen session's report and how it stands against the others -->
+                    <Border x:Name="Izvestaj" Grid.Column="1" Background="{StaticResource Panel}" CornerRadius="8" Padding="16,12"
+                            VerticalAlignment="Top" Margin="24,6,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding NaslovSesije}" Foreground="{StaticResource Akcenat}" FontSize="14"
+                                           FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding Izabrana.Redovi}" Margin="0,8,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{StaticResource Linija}" BorderThickness="0,0,0,1" Padding="0,6">
+                                                <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="12.5"
+                                                           TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <ItemsControl ItemsSource="{Binding Poredjenje}" Margin="0,14,0,0"
+                                              Visibility="{Binding ImaPoredjenje, Converter={StaticResource BoolUVidljivost}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Foreground="{StaticResource Mutan}" FontSize="12.5" Margin="0,2"
+                                                       TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                    </Border>
                     </Grid>
-                    <ItemsControl ItemsSource="{Binding IstaIgra}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border x:Name="Red" BorderBrush="{StaticResource Linija}" BorderThickness="0,1,0,0" Padding="0,5"
-                                        CornerRadius="3">
-                                    <Grid TextElement.FontSize="12.5" TextElement.Foreground="{StaticResource Mutan}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="92" />
-                                            <ColumnDefinition Width="0" />
-                                            <ColumnDefinition Width="40" />
-                                            <ColumnDefinition Width="54" />
-                                            <ColumnDefinition Width="52" />
-                                            <ColumnDefinition Width="74" />
-                                            <ColumnDefinition Width="*" MinWidth="60" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="Datum" Text="{Binding Datum}" ToolTip="{Binding Trajanje}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Trajanje}" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Fps}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Low}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                        <TextBlock Grid.Column="4" Text="{Binding Gpu}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                        <TextBlock Grid.Column="5" Text="{Binding Struja}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                        <TextBlock x:Name="Drajver" Grid.Column="6" Text="{Binding Drajver}" Margin="12,0,0,0"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </Border>
-                                <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding Ova}" Value="True">
-                                        <Setter TargetName="Red" Property="Background" Value="{StaticResource Izabrano}" />
-                                        <Setter TargetName="Datum" Property="Foreground" Value="{StaticResource Akcenat}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding NoviDrajver}" Value="True">
-                                        <Setter TargetName="Drajver" Property="Foreground" Value="{StaticResource Upozorenje}" />
-                                        <Setter TargetName="Drajver" Property="ToolTip" Value="{prikaz:T 'Novi drajver od prethodne sesije'}" />
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-                </StackPanel>
-                </ScrollViewer>
+                    </ScrollViewer>
+                </Grid>
             </Grid>
         </Grid>
     </Border>

@@ -15,14 +15,37 @@ public partial class EkranSesija : UserControl
     /// </summary>
     private void NaNijeIgra(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not SesijeVm { Izabrana: { } izabrana } vm) return;
+        if (DataContext is not SesijeVm { IzabranaIgra: { } igra } vm) return;
 
-        int broj = vm.BrojZa(izabrana.Igra);
+        int broj = igra.Sesije.Count;
         var odgovor = MessageBox.Show(Window.GetWindow(this)!,
-            Tekst.P("„{0}“ više neće biti igra: Takt ga neće snimati niti zbog njega paliti Scenu.\n\nDa li da njegove sačuvane sesije ({1}) prebacim u Korpu za otpatke?", izabrana.Igra, broj),
+            Tekst.P("„{0}“ više neće biti igra: Takt ga neće snimati niti zbog njega paliti Scenu.\n\nDa li da njegove sačuvane sesije ({1}) prebacim u Korpu za otpatke?", igra.Ime, broj),
             Tekst.T("Nije igra"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
 
         if (odgovor == MessageBoxResult.Cancel) return;
         vm.NijeIgra(obrisiSesije: odgovor == MessageBoxResult.Yes);
+    }
+
+    /// <summary>
+    /// A wide window puts the session's report beside the table, a narrow one under it - beside a 500-pixel table
+    /// a narrow window left the report no room at all, and it disappeared.
+    /// </summary>
+    private void NaVelicinu(object sender, SizeChangedEventArgs e)
+    {
+        bool siroko = Sadrzaj.ActualWidth >= 500 + 24 + 300;
+        Sadrzaj.ColumnDefinitions[0].Width = siroko ? new GridLength(500) : new GridLength(1, GridUnitType.Star);
+        Sadrzaj.ColumnDefinitions[1].Width = siroko ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Grid.SetRow(Izvestaj, siroko ? 0 : 1);
+        Grid.SetColumn(Izvestaj, siroko ? 1 : 0);
+        Grid.SetColumnSpan(Izvestaj, siroko ? 1 : 2);
+        Izvestaj.Margin = siroko ? new Thickness(24, 6, 0, 0) : new Thickness(0, 18, 0, 0);
+        Izvestaj.MaxWidth = siroko ? double.PositiveInfinity : 640;
+        Izvestaj.HorizontalAlignment = siroko ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+    }
+
+    /// <summary>A row of the game's table: its report beside or under it.</summary>
+    private void NaRed(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: RedPoredjenja red } && DataContext is SesijeVm vm) vm.Izabrana = red.Sesija;
     }
 }

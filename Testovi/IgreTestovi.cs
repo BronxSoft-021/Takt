@@ -162,7 +162,7 @@ public static class IgreTestovi
         Proveri.Blizu(200, izvestaj.SnagaW ?? 0, 0.5, "prosečna snaga");
         Proveri.Jednako("AMD Adrenalin 26.11.2", izvestaj.Drajver, "drajver te sesije");
         IzvestajSesije.CenaKwh = 12;
-        Proveri.Da(izvestaj.StrujaTekst!.Contains("0,20 kWh") && izvestaj.StrujaTekst.Contains("≈ 2,4 din"),
+        Proveri.Da(izvestaj.StrujaTekst!.Contains("200 Wh") && izvestaj.StrujaTekst.Contains("≈ 2,4 din"),
             $"struja i cena (bilo: „{izvestaj.StrujaTekst}“)");
         Proveri.Da(izvestaj.Redovi.Any(r => r.StartsWith("Drajver grafičke")), "drajver je u izveštaju");
 
@@ -196,8 +196,18 @@ public static class IgreTestovi
         Proveri.Da(vm.Poredjenje[1] == "Prosečan FPS: 47 FPS, za 4 manje (prosek 51)", $"FPS prema proseku (bilo: „{vm.Poredjenje[1]}“)");
         Proveri.Da(vm.Poredjenje.Any(r => r.Contains("26.10.2 → 26.11.2")), "rečenica o novom drajveru");
 
-        vm.Izabrana = x;
-        Proveri.Da(!vm.ImaPoredjenje, "igra sa jednom sesijom nema poređenje");
+        // One entry per game on the left (30. 11. 2026): the game played last first, with its count and total time.
+        Proveri.Jednako("Alan Wake 2, Dead Space", string.Join(", ", vm.Igre.Select(i => i.Ime)), "jedna stavka po igri");
+        Proveri.Jednako("3 sesije · 3 h 0 min", vm.Igre[0].Kratko, "broj sesija i ukupno vreme");
+        Proveri.Da(vm.Igre[0].Pregled[1].StartsWith("Prosečno 50 FPS"), $"prosek po vremenu igranja (bilo: „{vm.Igre[0].Pregled[1]}“)");
+        Proveri.Da(vm.Igre[0].Pregled.Any(r => r.StartsWith("Struja: 900 Wh")), "struja svih sesija igre");
+
+        vm.Izabrana = vm.IstaIgra[2].Sesija;
+        Proveri.Da(vm.IstaIgra[2].Ova && ReferenceEquals(a, vm.Izabrana), "klik na red pokazuje tu sesiju");
+        Proveri.Jednako(5, vm.BrojZa("alan wake 2") + vm.BrojZa("Dead Space") + 1, "broj sesija za „Nije igra“");
+
+        vm.IzabranaIgra = vm.Igre[1];
+        Proveri.Da(ReferenceEquals(x, vm.Izabrana) && !vm.ImaPoredjenje, "igra sa jednom sesijom nema poređenje");
         return Task.CompletedTask;
     }
 

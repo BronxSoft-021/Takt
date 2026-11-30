@@ -33,9 +33,20 @@ public sealed record IzvestajSesije(
 
     /// <summary>"0,42 kWh · 180 W · ≈ 5 din"; null when the parts gave no power reading.</summary>
     public string? StrujaTekst => EnergijaWh is { } wh
-        ? Tekst.P("{0} kWh · prosečno {1} W · ≈ {2} din", (wh / 1000).ToString("0.00", Format.Kultura),
-            (SnagaW ?? 0).ToString("0", Format.Kultura), (wh / 1000 * CenaKwh).ToString(wh / 1000 * CenaKwh < 10 ? "0.0" : "0", Format.Kultura))
+        ? Tekst.P("{0} · prosečno {1} W · ≈ {2} din", Energija(wh), (SnagaW ?? 0).ToString("0", Format.Kultura), Dinara(wh))
         : null;
+
+    /// <summary>"29 Wh" under a kilowatt-hour (a short session's "0,03 kWh" said nothing), "1,24 kWh" above.</summary>
+    public static string Energija(double wh) => wh < 1000
+        ? wh.ToString("0", Format.Kultura) + " Wh"
+        : (wh / 1000).ToString("0.00", Format.Kultura) + " kWh";
+
+    /// <summary>The price at <see cref="CenaKwh"/>: "0,4" under ten dinars, whole dinars above.</summary>
+    public static string Dinara(double wh)
+    {
+        double din = wh / 1000 * CenaKwh;
+        return din.ToString(din < 10 ? "0.0" : "0", Format.Kultura);
+    }
 
     public string TrajanjeTekst => Trajanje(TrajanjeSekundi);
     public string Naslov => $"{Igra} · {Pocetak:d. M. yyyy. HH:mm}";

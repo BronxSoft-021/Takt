@@ -1,3 +1,13 @@
+BronxSoft Takt 0.48.106 alfa
+30. 11. 2026.
+
+NOVO
+- Sesije po igri: jedna stavka po igri (broj sesija, ukupno vreme), desno pregled igre i tabela sesija;
+  klik na red pokazuje izvestaj te sesije.
+
+DORADE
+- Struja kratke sesije u Wh ("29 Wh").
+
 BronxSoft Takt 0.47.105 alfa
 30. 11. 2026.
 

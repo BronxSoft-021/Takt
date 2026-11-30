@@ -22,6 +22,13 @@ public static class Izmene
     [
         new("alfa", "30. 11. 2026.",
         [
+            "**Sesije po igri**: levo je sada jedna stavka po igri (broj sesija, ukupno vreme, kad je poslednji put igrana), a desno pregled igre (ukupno igrano, prosečan FPS po vremenu igranja, najbolja i najslabija sesija, najtoplija grafička, struja, drajver) i tabela svih njenih sesija. Klik na red u tabeli pokazuje izveštaj te sesije pored tabele (na uskom prozoru ispod nje).",
+        ],
+        [
+            "Struja kratke sesije piše se u Wh („29 Wh“), a ne „0,03 kWh“.",
+        ]),
+        new("alfa", "30. 11. 2026.",
+        [
             "**Struja po sesiji**: izveštaj sesije kaže koliko su procesor i grafička karta potrošili kroz igru i koliko je to dinara („0,42 kWh · prosečno 180 W · ≈ 5 din“). Cena kWh se upisuje u Podešavanjima, odeljak „Igre“ (podrazumevano 12 din: EPS zelena zona, viša tarifa, sa porezima).",
             "**Ista igra kroz vreme**: ispod izveštaja sesije stoji kako ta sesija stoji prema ostalim sesijama iste igre (prosečan FPS, 1% low, najtoplija grafička) i tabela svih sesija te igre. Svaka nova sesija pamti i drajver grafičke, pa se vidi kad je posle novog drajvera igra brža ili sporija.",
             "**Istorija na grafikonu**: iznad grafikona u solo panelu bira se Uživo, 1 h, Dan ili 7 dana. Duži rasponi se čitaju iz istorije (traži uključeno „Čuvaj istoriju“ u Podešavanjima; ako je isključeno, grafikon to kaže).",
