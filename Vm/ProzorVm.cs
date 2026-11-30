@@ -758,9 +758,12 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         // The game: the service and the helper count frames (Windows gives frame events to administrators); when
         // the window itself is the elevated one, it counts them (see PraviIzvor). Probe data play a made-up game
         // too, so the Scene can be seen (and pictured) without one.
-        Igra.Postavi(_pomocnik is { } izvor ? _birac.Izaberi(izvor.Igre)
-            : _kadrovi is { } kadrovi ? _birac.Izaberi(kadrovi.Stanje().ToArray())
+        var crtaju = _pomocnik is { } izvor ? izvor.Igre
+            : _kadrovi is { } kadrovi ? kadrovi.Stanje().ToArray()
+            : null;
+        Igra.Postavi(crtaju is not null ? _birac.Izaberi(crtaju)
             : _rad.ProbniPodaci ? ProbnaIgra(snimak.Vreme) : null);
+        Igre.Zapamti(crtaju, DateTime.Now);
         Sesija?.Uzmi(Igra, Kanali, sada);
         ProveriAutoScenu(sada);
         ProveriDiskIgre(sada);

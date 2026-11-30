@@ -101,11 +101,11 @@
                         <TextBlock Text="{prikaz:T 'Igra je program koji crta preko celog ekrana. Igru u prozoru (WinUAE, StarCraft…) pokreni, pa je ovde označi sa „Ovo je igra“.'}"
                                    Foreground="{StaticResource Mutan}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" />
 
-                        <TextBlock Text="{prikaz:T 'Sada crtaju:'}" Foreground="{StaticResource Bled}" FontSize="11" Margin="0,12,0,0" />
+                        <TextBlock Text="{prikaz:T 'Crtaju sada ili su crtali u poslednjih pola sata:'}" Foreground="{StaticResource Bled}" FontSize="11" Margin="0,12,0,0" />
                         <TextBlock Text="{prikaz:T 'Spisak daje usluga (potpuni nadzor); bez nje Takt ne broji kadrove.'}"
                                    Foreground="{StaticResource Bled}" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"
                                    Visibility="{Binding NemaIzvora, Converter={StaticResource BoolUVidljivost}}" />
-                        <TextBlock Text="{prikaz:T 'Nijedan program sada ne crta.'}" Foreground="{StaticResource Bled}"
+                        <TextBlock Text="{prikaz:T 'Nijedan program nije crtao u poslednjih pola sata.'}" Foreground="{StaticResource Bled}"
                                    FontSize="11.5" Margin="0,6,0,0"
                                    Visibility="{Binding NistaNeCrta, Converter={StaticResource BoolUVidljivost}}" />
                         <ItemsControl ItemsSource="{Binding Crtaju}" Margin="0,4,0,0">

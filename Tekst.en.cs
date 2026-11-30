@@ -245,10 +245,11 @@ public static class TekstEngleski
         ["nema tog merenja"] = "no such reading",
         ["Igra je program koji crta preko celog ekrana. Igru u prozoru (WinUAE, StarCraft…) pokreni, pa je ovde označi sa „Ovo je igra“."] =
             "A game is a program that draws over the whole screen. Start a game that runs in a window (WinUAE, StarCraft…), then mark it here with \"This is a game\".",
-        ["Sada crtaju:"] = "Drawing now:",
+        ["Crtaju sada ili su crtali u poslednjih pola sata:"] = "Drawing now or in the last half hour:",
+        ["crtao do {0}"] = "drew until {0}",
         ["Spisak daje usluga (potpuni nadzor); bez nje Takt ne broji kadrove."] =
             "The list comes from the service (full monitoring); without it Takt does not count frames.",
-        ["Nijedan program sada ne crta."] = "No program is drawing now.",
+        ["Nijedan program nije crtao u poslednjih pola sata."] = "No program has drawn in the last half hour.",
         ["Ovo je igra"] = "This is a game",
         ["Uvek igra (i u prozoru):"] = "Always a game (in a window too):",
         ["Nikad igra:"] = "Never a game:",

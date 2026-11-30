@@ -120,9 +120,19 @@ public static class IgreTestovi
         Proveri.Da(vm.ImaSuIgre && vm.ImaNisuIgre, "oba spiska se vide");
 
         vm.Osvezi([amiga with { Fps = 49 }], null, ["winuae64"], []);
-        Proveri.Da(ReferenceEquals(red, vm.Crtaju.Single()), "red ostaje isti objekat (dugme se ne pomera ispod miša)");
+        Proveri.Da(ReferenceEquals(red, vm.Crtaju.Single(r => r.Ime == "winuae64")), "red ostaje isti objekat (dugme se ne pomera ispod miša)");
         Proveri.Jednako("uvek igra", red.Stanje, "označena, a ne prati se sada");
         Proveri.Da(!vm.ImaNisuIgre, "prazan spisak se skriva");
+
+        // WinUAE pauses when Takt is clicked: it stays on the list half an hour, and can still be marked.
+        var sad = new DateTime(2026, 11, 30, 22, 40, 0);
+        vm.Osvezi([amiga, pregledac], null, [], [], sad);
+        vm.Osvezi([pregledac], null, [], [], sad.AddSeconds(5));
+        var pauza = vm.Crtaju.Single(r => r.Ime == "winuae64");
+        Proveri.Jednako("crtao do 22:40", pauza.Stanje, "pauziran program ostaje na spisku");
+        Proveri.Da(pauza.MozeIgra && pauza.Fps == Format.Nema, "i dalje može „Ovo je igra“");
+        vm.Osvezi([pregledac], null, [], [], sad.AddMinutes(31));
+        Proveri.Da(vm.Crtaju.All(r => r.Ime != "winuae64"), "posle pola sata nestaje");
 
         vm.OvoJeIgra("x");
         Proveri.Jednako(1, oznaceno, "dugme ide do prozora koji čuva spisak");

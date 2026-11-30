@@ -36,9 +36,18 @@ public sealed class IgreVm : ObservableObject
 {
     private static readonly HashSet<string> NePrikazuj = new(StringComparer.OrdinalIgnoreCase) { "Takt", "TaktSluzba", "dwm" };
 
+    /// <summary>
+    /// How long a program stays on the list after its last frame (30. 11. 2026): WinUAE in a window pauses, or stops
+    /// drawing, the moment Takt is clicked - and it fell off the list before it could be marked.
+    /// </summary>
+    public static readonly TimeSpan Pamti = TimeSpan.FromMinutes(30);
+
     private readonly Action<string, bool> _oznaci;
     private readonly Action<string> _skini;
     private bool _imaIzvor = true;
+
+    /// <summary>Every program seen drawing, by its shown name: its own name, last frame and when it was first seen.</summary>
+    private readonly Dictionary<string, (string Ime, DateTime Poslednji)> _vidjeni = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="oznaci">Puts a name on the "game" list (true) or the "not a game" list (false).</param>
     /// <param name="skini">Takes a name off both lists.</param>
@@ -76,13 +85,30 @@ public sealed class IgreVm : ObservableObject
     public void Skini(string ime) => _skini(ime);
 
     /// <summary>
+    /// Every reading, also while the settings are closed: a game started before the settings were opened is on
+    /// the list even if it no longer draws.
+    /// </summary>
+    public void Zapamti(Protokol.Igra[]? crtaju, DateTime sada)
+    {
+        foreach (var igra in crtaju ?? [])
+            if (igra.Fps >= 1 && !NePrikazuj.Contains(igra.Ime))
+                _vidjeni[IgraVm.LepoIme(igra.Ime)] = (igra.Ime, sada);
+
+        foreach (var ime in _vidjeni.Where(v => sada - v.Value.Poslednji > Pamti).Select(v => v.Key).ToList())
+            _vidjeni.Remove(ime);
+    }
+
+    /// <summary>
     /// One reading, while the settings are open. Rows are updated in place - a list rebuilt every second would move
     /// the button from under the mouse.
     /// </summary>
     /// <param name="crtaju">Every program that drew this second, or null when nothing counts frames.</param>
     /// <param name="igraPid">The game Takt follows now, if any.</param>
-    public void Osvezi(Protokol.Igra[]? crtaju, int? igraPid, IReadOnlyCollection<string> suIgre, IReadOnlyCollection<string> nisuIgre)
+    public void Osvezi(Protokol.Igra[]? crtaju, int? igraPid, IReadOnlyCollection<string> suIgre, IReadOnlyCollection<string> nisuIgre,
+        DateTime? vreme = null)
     {
+        var trenutak = vreme ?? DateTime.Now;
+        Zapamti(crtaju, trenutak);
         Uskladi(SuIgre, suIgre);
         Uskladi(NisuIgre, nisuIgre);
         OnPropertyChanged(nameof(ImaSuIgre));
@@ -97,7 +123,7 @@ public sealed class IgreVm : ObservableObject
             .ToList();
 
         for (int i = Crtaju.Count - 1; i >= 0; i--)
-            if (!sada.Any(s => IgraVm.LepoIme(s.Ime).Equals(Crtaju[i].Ime, StringComparison.OrdinalIgnoreCase)))
+            if (!_vidjeni.ContainsKey(Crtaju[i].Ime))
                 Crtaju.RemoveAt(i);
 
         foreach (var igra in sada)
@@ -118,6 +144,23 @@ public sealed class IgreVm : ObservableObject
                 : "igra samo preko celog ekrana");
             red.MozeIgra = !jeste;
             red.MozeNije = !nije && (jeste || !svakodnevan);
+        }
+
+        // Seen in the last half hour, not drawing now (paused, in the background, closed): still markable.
+        foreach (var (ime, (vlastito, poslednji)) in _vidjeni.OrderByDescending(v => v.Value.Poslednji))
+        {
+            if (sada.Any(s => IgraVm.LepoIme(s.Ime).Equals(ime, StringComparison.OrdinalIgnoreCase))) continue;
+            var red = Crtaju.FirstOrDefault(r => r.Ime.Equals(ime, StringComparison.OrdinalIgnoreCase));
+            if (red is null) Crtaju.Add(red = new RedIgre(ime));
+
+            bool jeste = BiracIgre.NaSpisku(suIgre, vlastito);
+            bool nije = !jeste && BiracIgre.NaSpisku(nisuIgre, vlastito);
+            red.Fps = Format.Nema;
+            red.Stanje = jeste ? Tekst.T("uvek igra")
+                : nije ? Tekst.T("nije igra")
+                : Tekst.P("crtao do {0}", $"{poslednji:HH:mm}");
+            red.MozeIgra = !jeste;
+            red.MozeNije = !nije && (jeste || !BiracIgre.Svakodnevan(vlastito));
         }
 
         OnPropertyChanged(nameof(NistaNeCrta));

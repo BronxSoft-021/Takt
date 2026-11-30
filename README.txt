@@ -1,3 +1,10 @@
+BronxSoft Takt 0.48.107 alfa
+30. 11. 2026.
+
+DORADE
+- Podesavanja, "Igre": program koji je crtao u poslednjih pola sata ostaje na spisku i kad stane
+  (WinUAE se pauzira cim kliknes na Takt), pa se i dalje moze oznaciti sa "Ovo je igra".
+
 BronxSoft Takt 0.48.106 alfa
 30. 11. 2026.
 

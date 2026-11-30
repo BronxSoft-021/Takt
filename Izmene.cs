@@ -21,6 +21,11 @@ public static class Izmene
     public static readonly Unos[] Spisak = Numerisi(
     [
         new("alfa", "30. 11. 2026.",
+        [],
+        [
+            "Podešavanja, odeljak „Igre“: program koji je crtao u poslednjih pola sata ostaje na spisku i kad stane (WinUAE se pauzira čim klikneš na Takt), pa se i dalje može označiti sa „Ovo je igra“.",
+        ]),
+        new("alfa", "30. 11. 2026.",
         [
             "**Sesije po igri**: levo je sada jedna stavka po igri (broj sesija, ukupno vreme, kad je poslednji put igrana), a desno pregled igre (ukupno igrano, prosečan FPS po vremenu igranja, najbolja i najslabija sesija, najtoplija grafička, struja, drajver) i tabela svih njenih sesija. Klik na red u tabeli pokazuje izveštaj te sesije pored tabele (na uskom prozoru ispod nje).",
         ],
