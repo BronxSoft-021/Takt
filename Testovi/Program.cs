@@ -20,6 +20,17 @@ Environment.SetEnvironmentVariable("TAKT_CEV", "BronxSoftTakt-test-" + Environme
 if (args.Length >= 1 && args[0] == "--popis")
     return Popis.Senzora(args.Length >= 2 ? args[1] : Path.Combine(radni, "popis.txt"));
 
+// What holds the graphics card and the processor right now ("Pre igre"): Testovi --pozadina.
+if (args.Length >= 1 && args[0] == "--pozadina")
+{
+    var sat = System.Diagnostics.Stopwatch.StartNew();
+    var programi = Takt.Sistem.PozadinaIgre.Izmeri(null);
+    foreach (var p in programi) Console.WriteLine($"{p.Ime}: {p.VramMb:0} MB VRAM, {p.GpuProcenat:0.0} % GPU, {p.CpuProcenat:0.0} % CPU");
+    Console.WriteLine(Takt.Sistem.PozadinaIgre.Opis(programi));
+    Console.WriteLine($"{sat.ElapsedMilliseconds} ms");
+    return 0;
+}
+
 // How long one reading takes: Testovi --meri [n]. The number to compare after a change.
 if (args.Length >= 1 && args[0] == "--meri")
     return MerenjeSenzora.Pokreni(args.Length >= 2 && int.TryParse(args[1], out int merenja) ? merenja : 20);

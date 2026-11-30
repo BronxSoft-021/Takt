@@ -63,6 +63,12 @@
                         <Run Text="1% low" /> <Run Text="{Binding Low1Tekst, Mode=OneWay}" Foreground="{StaticResource Tekst}" />
                         <Run Text=" · " /> <Run Text="{Binding FrametimeTekst, Mode=OneWay}" />
                     </TextBlock>
+                    <!-- What else holds the graphics card or the processor while the game runs (30. 11. 2026) -->
+                    <TextBlock Text="{Binding DataContext.Sesija.Pozadina, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               Foreground="{StaticResource Upozorenje}" FontSize="13" TextWrapping="Wrap" MaxWidth="330"
+                               Margin="0,8,0,0" HorizontalAlignment="Left"
+                               ToolTip="{prikaz:T 'Programi koji su na početku igre držali memoriju grafičke karte ili procesor. Zatvori ih pre igre i igra dobija više VRAM-a.'}"
+                               Visibility="{Binding DataContext.Sesija.ImaPozadinu, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolUVidljivost}}" />
                 </StackPanel>
 
                 <Grid Grid.Column="1">

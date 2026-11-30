@@ -88,6 +88,36 @@ public sealed class SesijeVm : ObservableObject
 {
     private IgraSesija? _izabranaIgra;
     private IzvestajSesije? _izabrana;
+    private NedeljaSesija? _izabranaNedelja;
+    private string _pogled = Pogledi[0];
+
+    /// <summary>The two ways to look at the sessions: by game, or week by week (30. 11. 2026).</summary>
+    public static readonly string[] Pogledi = [Tekst.T("Po igrama"), Tekst.T("Po nedeljama")];
+
+    public string[] OpcijePogleda => Pogledi;
+
+    public string Pogled
+    {
+        get => _pogled;
+        set
+        {
+            if (value is null || !SetProperty(ref _pogled, value)) return;
+            OnPropertyChanged(nameof(PoNedeljama));
+            OnPropertyChanged(nameof(PoIgrama));
+        }
+    }
+
+    public bool PoNedeljama => _pogled == Pogledi[1];
+    public bool PoIgrama => !PoNedeljama;
+
+    /// <summary>Weeks with sessions, the newest first.</summary>
+    public ObservableCollection<NedeljaSesija> Nedelje { get; } = [];
+
+    public NedeljaSesija? IzabranaNedelja
+    {
+        get => _izabranaNedelja;
+        set => SetProperty(ref _izabranaNedelja, value);
+    }
     private readonly Func<string, bool, IReadOnlyList<IzvestajSesije>>? _nijeIgra;
 
     /// <param name="nijeIgra">Marks a program "not a game" (and optionally moves its sessions to the Recycle Bin);
@@ -241,6 +271,11 @@ public sealed class SesijeVm : ObservableObject
 
         _izabranaIgra = null;
         IzabranaIgra = Igre.FirstOrDefault();
+
+
+        Nedelje.Clear();
+        foreach (var nedelja in NedeljaSesija.Napravi(Igre.SelectMany(i => i.Sesije))) Nedelje.Add(nedelja);
+        IzabranaNedelja = Nedelje.FirstOrDefault();
         OnPropertyChanged(nameof(Prazno));
     }
 }

@@ -35,7 +35,7 @@ public partial class EkranSesija : UserControl
         bool siroko = Sadrzaj.ActualWidth >= 500 + 24 + 300;
         Sadrzaj.ColumnDefinitions[0].Width = siroko ? new GridLength(500) : new GridLength(1, GridUnitType.Star);
         Sadrzaj.ColumnDefinitions[1].Width = siroko ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        Grid.SetRow(Izvestaj, siroko ? 0 : 1);
+        Grid.SetRow(Izvestaj, siroko ? 2 : 3);
         Grid.SetColumn(Izvestaj, siroko ? 1 : 0);
         Grid.SetColumnSpan(Izvestaj, siroko ? 1 : 2);
         Izvestaj.Margin = siroko ? new Thickness(24, 6, 0, 0) : new Thickness(0, 18, 0, 0);

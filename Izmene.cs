@@ -21,6 +21,13 @@ public static class Izmene
     public static readonly Unos[] Spisak = Numerisi(
     [
         new("alfa", "30. 11. 2026.",
+        [
+            "**Kriva sesije**: u Sesijama, iznad tabele, grafikon izabrane sesije kroz vreme - FPS i 1% low, temperatura grafičke, zastoji kao crtice pri dnu i crvena traka gde je VRAM bio pun. Pod mišem su vrednosti tog trenutka, a izveštaj kaže i kada je bilo najviše zastoja. Snima se od ove verzije.",
+            "**Šta je u pozadini**: kad igra počne, Takt izmeri koji drugi programi drže memoriju grafičke karte ili procesor (npr. „Viber 1,0 GB VRAM · Edge 478 MB VRAM“). Scena to piše ispod FPS-a, a izveštaj sesije pamti.",
+            "**Po nedeljama**: u Sesijama prekidač „Po igrama | Po nedeljama“. Za svaku nedelju: koliko je igrano i koliko dana, prema prethodnoj nedelji, najduža sesija, struja u dinarima, najteža igra za računar, zastoji i igre te nedelje sa trakom vremena.",
+        ],
+        []),
+        new("alfa", "30. 11. 2026.",
         [],
         [
             "Podešavanja, odeljak „Igre“: program koji je crtao u poslednjih pola sata ostaje na spisku i kad stane (WinUAE se pauzira čim klikneš na Takt), pa se i dalje može označiti sa „Ovo je igra“.",

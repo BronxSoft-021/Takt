@@ -85,6 +85,34 @@ public sealed class ProzorVm : ObservableObject, IDisposable
             Math.Round(fps * 0.72), zastoj ? 1 : 0);
     }
 
+    /// <summary>
+    /// A made-up 70-minute session for probe runs: steady at first, then the VRAM fills after 45 minutes and the
+    /// stutters begin - the story the curve is there to tell. Public for a test.
+    /// </summary>
+    public static IzvestajSesije ProbnaSesija(DateTime pocetak)
+    {
+        var kriva = new SakupljacKrive();
+        double zbir = 0, low = double.MaxValue;
+        int zastoji = 0, sekundi = 70 * 60;
+        for (int s = 0; s < sekundi; s += 2)
+        {
+            if (s is > 1500 and < 1560) continue;                    // an Alt+Tab: a gap in the curve
+            bool pun = s > 45 * 60;
+            double fps = 72 + 6 * Math.Sin(s / 90.0) - (pun ? 9 : 0) - (s % 600 < 20 ? 14 : 0);
+            int z = pun && s % 14 == 0 ? 1 : 0;
+            double l = fps * (pun ? 0.45 : 0.78);
+            zbir += fps;
+            low = Math.Min(low, l);
+            zastoji += z;
+            kriva.Dodaj(s, fps, l, 58 + 9 * (1 - Math.Exp(-s / 900.0)) + Math.Sin(s / 50.0), 66 + 4 * Math.Sin(s / 300.0),
+                pun ? 96 + s % 3 : 70 + s / 120.0, z);
+        }
+
+        return new IzvestajSesije("Probna igra", pocetak, sekundi, zbir / (sekundi / 2.0), 31, zastoji,
+            73.5, pocetak.AddMinutes(52), 68.2, pocetak.AddMinutes(61), 84, 25 * 60, "jezgro 3", 88, 0,
+            420, 180, "AMD Adrenalin 26.11.2", kriva.Gotova(), "Viber 1,0 GB VRAM · Edge 920 MB VRAM");
+    }
+
     /// <summary>The list of past sessions, opened from the header in place of the solo panel.</summary>
     public void PrikaziSesije()
     {
@@ -99,7 +127,10 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
         _prePodesavanja = _kanal ?? _prePodesavanja;
         Kanal = null;
-        Prikaz = new SesijeVm(Sesija.Ucitaj(), NijeIgra);
+        var sesije = Sesija.Ucitaj();
+        // Probe runs (and the screenshots) get a made-up session with a curve, so the curve can be seen.
+        if (_rad.ProbniPodaci) sesije = [ProbnaSesija(DateTime.Today.AddHours(20)), .. sesije];
+        Prikaz = new SesijeVm(sesije, NijeIgra);
     }
 
     /// <summary>

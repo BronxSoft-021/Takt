@@ -23,7 +23,10 @@ public sealed record IzvestajSesije(
     // Added 30. 11. 2026; older reports read them as null.
     double? EnergijaWh = null,
     double? SnagaW = null,
-    string? Drajver = null)
+    string? Drajver = null,
+    // Added 30. 11. 2026: the session over time, and what held the graphics card in the background.
+    KrivaSesije? Kriva = null,
+    string? Pozadina = null)
 {
     /// <summary>
     /// Price of one kWh for the report's "≈ 12 din" (taxes in): set from the settings. The default is EPS' green zone,
@@ -72,6 +75,8 @@ public sealed record IzvestajSesije(
             if (NajJezgro is not null)
                 redovi.Add($"Najopterećenije: {NajJezgro} do {NajJezgroProcenat:0} %" +
                            (JezgroNa100Sekundi > 0 ? $", na 100 % ukupno {Trajanje(JezgroNa100Sekundi)} (usko grlo)" : ""));
+            if (Kriva?.NajgoriMinut(Pocetak) is { } najgori) redovi.Add(najgori);
+            if (Pozadina is { Length: > 0 }) redovi.Add(Tekst.P("Na početku igre u pozadini: {0}", Pozadina));
             if (StrujaTekst is { } struja) redovi.Add(Tekst.P("Struja (procesor + grafička): {0}", struja));
             if (Drajver is not null) redovi.Add(Tekst.P("Drajver grafičke: {0}", Drajver));
             return redovi;
@@ -103,6 +108,114 @@ public sealed record IzvestajSesije(
 }
 
 /// <summary>
+/// The session over time (30. 11. 2026): one point per <see cref="Korak"/> seconds - the average FPS, the worst
+/// 1 % low, the graphics card's and the processor's highest temperature, the highest VRAM use and how many
+/// stutters. Null where the game was not on screen (an Alt+Tab). A three-hour session is about a thousand points.
+/// </summary>
+public sealed record KrivaSesije(int Korak, float?[] Fps, float?[] Low, float?[] Gpu, float?[] Cpu, float?[] Vram, int[] Zastoji)
+{
+    public int Duzina => Fps.Length;
+
+    /// <summary>
+    /// "Najviše zastoja oko 15:52 (12 u minuti), VRAM pun": the minute with the most stutters and what the card
+    /// was doing then; null when there were hardly any.
+    /// </summary>
+    public string? NajgoriMinut(DateTime pocetak)
+    {
+        int poMinuti = Math.Max(1, 60 / Korak);
+        int najIndeks = -1, najvise = 0;
+        for (int i = 0; i < Duzina; i++)
+        {
+            int zbir = 0;
+            for (int j = i; j < Math.Min(Duzina, i + poMinuti); j++) zbir += Zastoji[j];
+            if (zbir > najvise) { najvise = zbir; najIndeks = i; }
+        }
+        if (najvise < 3 || najIndeks < 0) return null;
+
+        // The moment is the middle of the stutters themselves, not of the minute around them.
+        var isecci = Enumerable.Range(najIndeks, Math.Min(poMinuti, Duzina - najIndeks)).ToList();
+        float? vram = isecci.Where(i => Zastoji[i] > 0).Select(i => Vram[i]).Max();
+        double sredina = isecci.Sum(i => (i + 0.5) * Korak * Zastoji[i]) / najvise;
+        var kada = pocetak.AddSeconds(sredina);
+        return Takt.Tekst.P("Najviše zastoja oko {0} ({1} u minuti)", $"{kada:HH:mm}", najvise) +
+               (vram >= 95 ? ", " + Takt.Tekst.T("VRAM pun") : "");
+    }
+}
+
+/// <summary>Gathers <see cref="KrivaSesije"/> reading by reading.</summary>
+public sealed class SakupljacKrive
+{
+    public const int Korak = 10;
+
+    private readonly List<float?> _fps = [], _low = [], _gpu = [], _cpu = [], _vram = [];
+    private readonly List<int> _zastoji = [];
+    private int _isecak = -1, _broj, _z;
+    private double _zbirFps;
+    private double? _najLow, _najGpu, _najCpu, _najVram;
+
+    /// <param name="sekundi">Seconds since the start of the session.</param>
+    public void Dodaj(double sekundi, double fps, double? low, double? gpu, double? cpu, double? vram, int zastoji)
+    {
+        int i = Math.Max(0, (int)(sekundi / Korak));
+        if (i != _isecak)
+        {
+            Zatvori();
+            _isecak = i;
+        }
+
+        _zbirFps += fps;
+        _broj++;
+        _z += zastoji;
+        if (low is { } l && (_najLow is null || l < _najLow)) _najLow = l;
+        if (gpu is { } g && (_najGpu is null || g > _najGpu)) _najGpu = g;
+        if (cpu is { } c && (_najCpu is null || c > _najCpu)) _najCpu = c;
+        if (vram is { } v && (_najVram is null || v > _najVram)) _najVram = v;
+    }
+
+    public KrivaSesije? Gotova()
+    {
+        Zatvori();
+        _isecak = -1;
+        return _fps.Count == 0 ? null
+            : new KrivaSesije(Korak, [.. _fps], [.. _low], [.. _gpu], [.. _cpu], [.. _vram], [.. _zastoji]);
+    }
+
+    public void Ocisti()
+    {
+        _fps.Clear(); _low.Clear(); _gpu.Clear(); _cpu.Clear(); _vram.Clear(); _zastoji.Clear();
+        _isecak = -1;
+        Resetuj();
+    }
+
+    /// <summary>Writes the slice that is being gathered; the slices nothing was read in stay empty (null).</summary>
+    private void Zatvori()
+    {
+        if (_isecak < 0 || _broj == 0) return;
+        while (_fps.Count < _isecak) Upisi(null, null, null, null, null, 0);
+        if (_fps.Count == _isecak)
+            Upisi((float)(_zbirFps / _broj), (float?)_najLow, (float?)_najGpu, (float?)_najCpu, (float?)_najVram, _z);
+        Resetuj();
+    }
+
+    private void Upisi(float? fps, float? low, float? gpu, float? cpu, float? vram, int zastoji)
+    {
+        _fps.Add(fps.HasValue ? MathF.Round(fps.Value, 1) : null);
+        _low.Add(low.HasValue ? MathF.Round(low.Value, 1) : null);
+        _gpu.Add(gpu.HasValue ? MathF.Round(gpu.Value, 1) : null);
+        _cpu.Add(cpu.HasValue ? MathF.Round(cpu.Value, 1) : null);
+        _vram.Add(vram.HasValue ? MathF.Round(vram.Value) : null);
+        _zastoji.Add(zastoji);
+    }
+
+    private void Resetuj()
+    {
+        _broj = _z = 0;
+        _zbirFps = 0;
+        _najLow = _najGpu = _najCpu = _najVram = null;
+    }
+}
+
+/// <summary>
 /// Records a game session on its own: it starts when a game has been on screen for ten seconds and ends fifteen
 /// seconds after it stops drawing (a loading screen or an Alt+Tab does not split it). Sessions shorter than a
 /// minute are not kept. The report is saved as JSON in the data folder, under "sesije".
@@ -127,6 +240,28 @@ public sealed class SnimacSesije : ObservableObject
     private bool _imaSnagu;
     private DateTime? _poslednjiUzorak;
     private Task<string?>? _drajver;
+    private Task<string>? _pozadina;
+    private readonly SakupljacKrive _kriva = new();
+    private string _pozadinaTekst = "";
+
+    /// <summary>
+    /// Measures the programs in the background at the start of a session; a test replaces it. Gets the game's
+    /// process id, gives "Viber 1,0 GB VRAM · Edge 920 MB VRAM" (empty when nothing stands out).
+    /// </summary>
+    public Func<int?, string> MeriPozadinu { get; init; } = pid => Sistem.PozadinaIgre.Opis(Sistem.PozadinaIgre.Izmeri(pid));
+
+    /// <summary>What held the graphics card or the processor when the game started; the Scene shows it.</summary>
+    public string Pozadina
+    {
+        get => _pozadinaTekst;
+        private set
+        {
+            if (!SetProperty(ref _pozadinaTekst, value)) return;
+            OnPropertyChanged(nameof(ImaPozadinu));
+        }
+    }
+
+    public bool ImaPozadinu => _pozadinaTekst.Length > 0;
 
     /// <summary>Reads the graphics driver's version; a test replaces it (WMI is slow and not the same everywhere).</summary>
     public Func<string?> CitajDrajver { get; init; } = Sistem.DrajverGrafike.Procitaj;
@@ -171,10 +306,15 @@ public sealed class SnimacSesije : ObservableObject
                 Tekst = "";
                 var citaj = CitajDrajver;
                 _drajver = Task.Run(citaj);
+                var meri = MeriPozadinu;
+                var pid = igra.Pid;
+                _pozadina = Task.Run(() => meri(pid));
         OnPropertyChanged(nameof(Snima));
             }
 
             _poslednje = sada;
+            if (Pozadina.Length == 0 && _pozadina is { IsCompletedSuccessfully: true } p && p.Result.Length > 0)
+                Pozadina = Takt.Tekst.P("U pozadini: {0}", p.Result);
             Dodaj(fps, igra, kanali, sada);
             Tekst = Takt.Tekst.P("snima sesiju {0}", Formatiraj(sada - _pocetak));
             return;
@@ -190,6 +330,7 @@ public sealed class SnimacSesije : ObservableObject
         _zbirFps += fps;
         if (igra.Low1 is { } low) _low.Add(low);
         _zastoji += igra.PoslednjiZastoji;
+        double? gpuTemp = null, cpuTemp = null, vramZauzece = null;
 
         // Energy: the processor's and the graphics card's power, times the time since the last reading (at most
         // ten seconds - a gap is not counted as if the parts drew power all through it).
@@ -219,6 +360,7 @@ public sealed class SnimacSesije : ObservableObject
             switch (kanal.Detalj.Grupa)
             {
                 case Grupa.Procesor:
+                    cpuTemp = kanal.Desni?.Senzor.Broj;
                     if (kanal.Desni?.Senzor.Broj is { } c && (_najCpu is null || c > _najCpu)) { _najCpu = c; _najCpuKada = sada; }
                     if (kanal.Jezgra.Where(j => j.Broj is not null).MaxBy(j => j.Broj) is { Broj: { } p } jezgro)
                     {
@@ -228,12 +370,16 @@ public sealed class SnimacSesije : ObservableObject
                     break;
 
                 case Grupa.Grafika:
+                    gpuTemp = kanal.Desni?.Senzor.Broj;
+                    vramZauzece = senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Zauzeće VRAM"))?.Broj;
                     if (kanal.Desni?.Senzor.Broj is { } g && (_najGpu is null || g > _najGpu)) { _najGpu = g; _najGpuKada = sada; }
                     if (senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Hotspot"))?.Broj is { } h && (_najHotspot is null || h > _najHotspot)) _najHotspot = h;
                     if (senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Zauzeće VRAM"))?.Broj >= 95) _vramPun++;
                     break;
             }
         }
+
+        _kriva.Dodaj((sada - _pocetak).TotalSeconds, fps, igra.Low1, gpuTemp, cpuTemp, vramZauzece, igra.PoslednjiZastoji);
     }
 
     private void Zavrsi_(DateTime sada)
@@ -252,7 +398,9 @@ public sealed class SnimacSesije : ObservableObject
                 _vramPun, _najJezgro, _najJezgroProcenat, _jezgroNa100,
                 _imaSnagu ? _energijaWh : null,
                 _imaSnagu && _snagaSekundi > 0 ? _energijaWh * 3600 / _snagaSekundi : null,
-                _drajver is { IsCompletedSuccessfully: true } d ? d.Result : null);
+                _drajver is { IsCompletedSuccessfully: true } d ? d.Result : null,
+                _kriva.Gotova(),
+                _pozadina is { IsCompletedSuccessfully: true, Result.Length: > 0 } p ? p.Result : null);
 
             Sacuvaj(izvestaj);
             Zavrsena?.Invoke(izvestaj);
@@ -271,6 +419,9 @@ public sealed class SnimacSesije : ObservableObject
         _imaSnagu = false;
         _poslednjiUzorak = null;
         _drajver = null;
+        _pozadina = null;
+        _kriva.Ocisti();
+        Pozadina = "";
         Tekst = "";
         OnPropertyChanged(nameof(Snima));
     }

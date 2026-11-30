@@ -38,6 +38,12 @@ public static class Slike
             vm.PrikaziSesije();
             await Task.Delay(400);
             Sacuvaj(prozor, Path.Combine(folder, "Sesije.png"));
+            if (vm.Prikaz is SesijeVm sesije)
+            {
+                sesije.Pogled = SesijeVm.Pogledi[1];
+                await Task.Delay(400);
+                Sacuvaj(prozor, Path.Combine(folder, "Nedelje.png"));
+            }
 
             vm.PrikaziPodesavanja();
             await Task.Delay(400);

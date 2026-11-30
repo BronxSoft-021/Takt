@@ -359,4 +359,105 @@ public static class IgreTestovi
         Proveri.Da(gpu.Clip && gpu.ClipOpis.Contains("VRAM"), "pun VRAM pali lampicu");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// The session over time (30. 11. 2026): ten-second slices, an empty slice where the game was away, the minute
+    /// with the most stutters, the balloon's lines - and a recorded session carries its curve and what was in the
+    /// background.
+    /// </summary>
+    public static async Task KrivaSesije()
+    {
+        var sakupljac = new SakupljacKrive();
+        for (int s = 0; s < 30; s++) sakupljac.Dodaj(s, 60, 40, 70, 65, 80, 0);
+        for (int s = 50; s < 70; s++) sakupljac.Dodaj(s, 30, 10, 72, 66, 97, s % 3 == 0 ? 1 : 0);
+        var kriva = sakupljac.Gotova()!;
+        Proveri.Jednako(7, kriva.Duzina, "70 s = sedam isečaka od 10 s");
+        Proveri.Da(kriva.Fps[3] is null && kriva.Fps[4] is null, "rupa gde igra nije bila na ekranu");
+        Proveri.Blizu(60, kriva.Fps[0] ?? 0, 0.01, "prosek isečka");
+        Proveri.Jednako(97f, kriva.Vram[6], "najveći VRAM isečka");
+        Proveri.Jednako(7, kriva.Zastoji.Sum(), "zastoji po isečcima");
+
+        var t = new DateTime(2026, 11, 30, 20, 0, 0);
+        var najgori = kriva.NajgoriMinut(t);
+        Proveri.Da(najgori is not null && najgori.Contains("20:01") && najgori.Contains("VRAM pun"), $"najgori minut (bilo: „{najgori}“)");
+        Proveri.Jednako("igra nije bila na ekranu", Takt.Prikaz.KrivaGrafikon.Balon(kriva, 3)[0], "balon u rupi");
+        Proveri.Da(Takt.Prikaz.KrivaGrafikon.Balon(kriva, 6).Any(r => r.Contains("VRAM 97 %")), "balon kaže VRAM");
+
+        var probna = ProzorVm.ProbnaSesija(t);
+        Proveri.Da(probna.Kriva is { Duzina: 420 } && probna.Kriva.Fps.Any(f => f is null), "probna sesija ima krivu sa rupom");
+
+        // A recorded session: the background is measured once at the start and goes into the report.
+        var snimac = new SnimacSesije(Spisak.NoviFajl("sesije-kriva"))
+        {
+            CitajDrajver = () => null,
+            MeriPozadinu = _ => "Viber 1,0 GB VRAM",
+        };
+        IzvestajSesije? izvestaj = null;
+        snimac.Zavrsena += i => izvestaj = i;
+        var igra = new IgraVm();
+        for (int s = 0; s < 200; s++)
+        {
+            igra.Postavi(new Protokol.Igra(7, "Alan Wake 2", null, 50, 20, 22, 40, 0));
+            snimac.Uzmi(igra, [], t.AddSeconds(s));
+            if (s == 20) await Task.Delay(100);
+        }
+        Proveri.Jednako("U pozadini: Viber 1,0 GB VRAM", snimac.Pozadina, "Scena vidi pozadinu dok igra traje");
+        for (int s = 200; s < 220; s++) { igra.Postavi(null); snimac.Uzmi(igra, [], t.AddSeconds(s)); }
+
+        Proveri.Da(izvestaj?.Kriva is { Duzina: 20 }, $"izveštaj nosi krivu (bilo: {izvestaj?.Kriva?.Duzina})");
+        Proveri.Da(izvestaj!.Redovi.Any(r => r == "Na početku igre u pozadini: Viber 1,0 GB VRAM"), "pozadina u izveštaju");
+        Proveri.Jednako("", snimac.Pozadina, "posle igre Scena više ne piše pozadinu");
+
+        var procitan = System.Text.Json.JsonSerializer.Deserialize<IzvestajSesije>(System.Text.Json.JsonSerializer.Serialize(izvestaj));
+        Proveri.Da(procitan?.Kriva?.Duzina == 20 && procitan.Kriva.Fps[1] is not null, "kriva se čuva i čita iz fajla");
+    }
+
+    /// <summary>
+    /// "Pre igre" (30. 11. 2026): the programs over the thresholds, without Windows' own and the game, summed by
+    /// name, and the counters' instance names.
+    /// </summary>
+    public static Task PozadinaIgre()
+    {
+        var vram = new Dictionary<string, double> { ["Viber"] = 1009, ["msedge"] = 922, ["dwm"] = 4425, ["AlanWake2"] = 6000, ["Slack"] = 90 };
+        var gpu = new Dictionary<string, double> { ["msedge"] = 4 };
+        var cpu = new Dictionary<string, double> { ["Docker Desktop"] = 8, ["Slack"] = 1 };
+        var programi = Sistem.PozadinaIgre.Izaberi(vram, gpu, cpu, "AlanWake2");
+        Proveri.Jednako("msedge, Viber, Docker Desktop", string.Join(", ", programi.Select(p => p.Ime)),
+            "bez dwm-a, igre i sitnih; najteži prvi");
+        Proveri.Jednako("Edge 922 MB VRAM, 4 % GPU · Viber 1,0 GB VRAM · Docker Desktop 8 % CPU", Sistem.PozadinaIgre.Opis(programi), "opis");
+        Proveri.Jednako(6016, Sistem.PozadinaIgre.PidIzInstance("pid_6016_luid_0x00000000_0x0001432f_phys_0"), "pid iz imena brojača");
+        Proveri.Jednako(null, Sistem.PozadinaIgre.PidIzInstance("_Total"), "ukupno nije program");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Week by week (30. 11. 2026): Monday to Sunday, the week before only when it is really the one before.</summary>
+    public static Task Nedelje()
+    {
+        IzvestajSesije S(string igra, int mesec, int dan, double sati, double? wh = null) =>
+            new(igra, new DateTime(2026, mesec, dan, 20, 0, 0), sati * 3600, 60, 40, 6, 70, null, 70, null, null, 0, null, 0, 0,
+                wh, wh is { } w ? w / sati : null);
+
+        var sesije = new[]
+        {
+            S("Dead Space", 11, 30, 1, 160), S("Alan Wake 2", 11, 29, 3, 600), S("Alan Wake 2", 11, 24, 2),
+            S("re4", 11, 23, 0.5), S("Diablo III", 11, 2, 1),
+        };
+        var nedelje = NedeljaSesija.Napravi(sesije);
+        Proveri.Jednako("30. 11. - 6. 12. 2026., 23. 11. - 29. 11. 2026., 2. 11. - 8. 11. 2026.",
+            string.Join(", ", nedelje.Select(n => n.Naslov)), "nedelje od ponedeljka, najnovija prva");
+        Proveri.Jednako(3, nedelje[1].Sesije.Count, "nedelja ide do nedelje uveče (29. 11. je nedelja)");
+        Proveri.Da(nedelje[0].Prethodna == nedelje[1] && nedelje[1].Prethodna is null, "prethodna samo kad je baš prethodna");
+        Proveri.Jednako("Alan Wake 2, re4", string.Join(", ", nedelje[1].Igre.Select(i => i.Ime)), "igre po vremenu");
+        Proveri.Blizu(5.0 / 5.5, nedelje[1].Igre[0].Udeo, 0.001, "udeo u nedelji");
+        Proveri.Da(nedelje[1].Pregled.Any(r => r.StartsWith("Najteža za računar: Alan Wake 2 (prosečno 200 W")), "najteža igra po snazi");
+        Proveri.Da(nedelje[0].Pregled.Any(r => r.Contains("manje nego prethodne nedelje")), "poređenje sa prethodnom");
+        Proveri.Jednako("1 igra, 3 igre, 5 igara, 11 igara, 21 igra",
+            string.Join(", ", new[] { 1, 3, 5, 11, 21 }.Select(NedeljaSesija.BrojIgara)), "padeži");
+
+        var vm = new SesijeVm(sesije);
+        Proveri.Da(vm.PoIgrama && vm.IzabranaNedelja == vm.Nedelje[0], "kreće po igrama, nedelja izabrana");
+        vm.Pogled = SesijeVm.Pogledi[1];
+        Proveri.Da(vm.PoNedeljama, "prekidač na nedelje");
+        return Task.CompletedTask;
+    }
 }

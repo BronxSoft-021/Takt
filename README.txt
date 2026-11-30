@@ -1,3 +1,12 @@
+BronxSoft Takt 0.51.107 alfa
+30. 11. 2026.
+
+NOVO
+- Kriva sesije: grafikon sesije kroz vreme (FPS, 1% low, temperatura graficke, zastoji, pun VRAM),
+  vrednosti pod misem, u izvestaju i kada je bilo najvise zastoja.
+- Sta je u pozadini: na pocetku igre programi koji drze VRAM ili procesor; Scena ih pise, izvestaj pamti.
+- Sesije po nedeljama: vreme igranja, struja, najteza igra, zastoji i igre te nedelje.
+
 BronxSoft Takt 0.48.107 alfa
 30. 11. 2026.
 
