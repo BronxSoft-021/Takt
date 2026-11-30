@@ -35,6 +35,33 @@ public sealed class PodesavanjaVm : ObservableObject
     public IgreVm? Igre { get; init; }
 
     public int[] OpcijeOsvezavanja { get; } = [1, 2, 5];
+
+    /// <summary>
+    /// Price of one kWh (taxes in) for the session report: "12" or "12,5" or "12.5". Saved at once; a number that
+    /// cannot be read leaves the old one and says so.
+    /// </summary>
+    public string CenaKwh
+    {
+        get => _podesavanja.CenaKwh.ToString("0.##", Merenje.Format.Kultura);
+        set
+        {
+            var tekst = (value ?? "").Trim().Replace(',', '.');
+            if (!double.TryParse(tekst, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out double cena)
+                || cena is < 0 or > 1000)
+            {
+                Poruka = Tekst.T("Cena struje mora biti broj, na primer 12 ili 12,5.");
+                OnPropertyChanged();
+                return;
+            }
+
+            if (_podesavanja.CenaKwh == cena) return;
+            _podesavanja.CenaKwh = cena;
+            Vm.IzvestajSesije.CenaKwh = cena;
+            _podesavanja.Sacuvaj();
+            Poruka = Tekst.T("Cena struje je sačuvana; izveštaji sesija računaju po njoj.");
+            OnPropertyChanged();
+        }
+    }
     public int[] OpcijeDana { get; } = [1, 7, 30, 90];
 
     /// <summary>The Scene opens by itself when a game starts, and closes when the game stops drawing.</summary>

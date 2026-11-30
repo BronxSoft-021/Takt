@@ -19,8 +19,24 @@ public sealed record IzvestajSesije(
     double? NajHotspot,
     int VramPunSekundi,
     string? NajJezgro, double NajJezgroProcenat,
-    int JezgroNa100Sekundi)
+    int JezgroNa100Sekundi,
+    // Added 30. 11. 2026; older reports read them as null.
+    double? EnergijaWh = null,
+    double? SnagaW = null,
+    string? Drajver = null)
 {
+    /// <summary>
+    /// Price of one kWh for the report's "≈ 12 din" (taxes in): set from the settings. The default is EPS' green zone,
+    /// higher tariff (9,61 din without taxes, 2026) with VAT and excise - a guess the user corrects for his own bill.
+    /// </summary>
+    public static double CenaKwh { get; set; } = 12;
+
+    /// <summary>"0,42 kWh · 180 W · ≈ 5 din"; null when the parts gave no power reading.</summary>
+    public string? StrujaTekst => EnergijaWh is { } wh
+        ? Tekst.P("{0} kWh · prosečno {1} W · ≈ {2} din", (wh / 1000).ToString("0.00", Format.Kultura),
+            (SnagaW ?? 0).ToString("0", Format.Kultura), (wh / 1000 * CenaKwh).ToString(wh / 1000 * CenaKwh < 10 ? "0.0" : "0", Format.Kultura))
+        : null;
+
     public string TrajanjeTekst => Trajanje(TrajanjeSekundi);
     public string Naslov => $"{Igra} · {Pocetak:d. M. yyyy. HH:mm}";
     public string Kratko => $"{TrajanjeTekst} · prosek {ProsekFps:0} FPS · 1% low {Low1:0}";
@@ -45,6 +61,8 @@ public sealed record IzvestajSesije(
             if (NajJezgro is not null)
                 redovi.Add($"Najopterećenije: {NajJezgro} do {NajJezgroProcenat:0} %" +
                            (JezgroNa100Sekundi > 0 ? $", na 100 % ukupno {Trajanje(JezgroNa100Sekundi)} (usko grlo)" : ""));
+            if (StrujaTekst is { } struja) redovi.Add(Tekst.P("Struja (procesor + grafička): {0}", struja));
+            if (Drajver is not null) redovi.Add(Tekst.P("Drajver grafičke: {0}", Drajver));
             return redovi;
         }
     }
@@ -94,6 +112,13 @@ public sealed class SnimacSesije : ObservableObject
     private DateTime? _najCpuKada, _najGpuKada;
     private string? _najJezgro;
     private double _najJezgroProcenat;
+    private double _energijaWh, _snagaSekundi;
+    private bool _imaSnagu;
+    private DateTime? _poslednjiUzorak;
+    private Task<string?>? _drajver;
+
+    /// <summary>Reads the graphics driver's version; a test replaces it (WMI is slow and not the same everywhere).</summary>
+    public Func<string?> CitajDrajver { get; init; } = Sistem.DrajverGrafike.Procitaj;
 
     private readonly string _folder;
 
@@ -133,6 +158,8 @@ public sealed class SnimacSesije : ObservableObject
                 _igra = igra.Ime;
                 _pocetak = _kandidatOd.Value;
                 Tekst = "";
+                var citaj = CitajDrajver;
+                _drajver = Task.Run(citaj);
         OnPropertyChanged(nameof(Snima));
             }
 
@@ -153,6 +180,28 @@ public sealed class SnimacSesije : ObservableObject
         if (igra.Low1 is { } low) _low.Add(low);
         _zastoji += igra.PoslednjiZastoji;
 
+        // Energy: the processor's and the graphics card's power, times the time since the last reading (at most
+        // ten seconds - a gap is not counted as if the parts drew power all through it).
+        double? snaga = null;
+        foreach (var kanal in kanali)
+        {
+            var w = kanal.Detalj.Grupa switch
+            {
+                Grupa.Procesor => kanal.Detalj.Senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Potrošnja paketa"))?.Broj,
+                Grupa.Grafika => kanal.Detalj.Senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Potrošnja"))?.Broj,
+                _ => null,
+            };
+            if (w is > 0 and < 2000) snaga = (snaga ?? 0) + w;
+        }
+        if (snaga is { } vati)
+        {
+            double sekundi = _poslednjiUzorak is { } pre ? Math.Clamp((sada - pre).TotalSeconds, 0, 10) : 0;
+            _energijaWh += vati * sekundi / 3600;
+            _snagaSekundi += sekundi;
+            _imaSnagu = true;
+        }
+        _poslednjiUzorak = sada;
+
         foreach (var kanal in kanali)
         {
             var senzori = kanal.Detalj.Senzori;
@@ -169,8 +218,8 @@ public sealed class SnimacSesije : ObservableObject
 
                 case Grupa.Grafika:
                     if (kanal.Desni?.Senzor.Broj is { } g && (_najGpu is null || g > _najGpu)) { _najGpu = g; _najGpuKada = sada; }
-                    if (senzori.FirstOrDefault(s => s.Ime == "Hotspot")?.Broj is { } h && (_najHotspot is null || h > _najHotspot)) _najHotspot = h;
-                    if (senzori.FirstOrDefault(s => s.Ime == "Zauzeće VRAM")?.Broj >= 95) _vramPun++;
+                    if (senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Hotspot"))?.Broj is { } h && (_najHotspot is null || h > _najHotspot)) _najHotspot = h;
+                    if (senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Zauzeće VRAM"))?.Broj >= 95) _vramPun++;
                     break;
             }
         }
@@ -189,7 +238,10 @@ public sealed class SnimacSesije : ObservableObject
                 IzvestajSesije.Najgorih1Procenat(_low),
                 _zastoji,
                 _najCpu, _najCpuKada, _najGpu, _najGpuKada, _najHotspot,
-                _vramPun, _najJezgro, _najJezgroProcenat, _jezgroNa100);
+                _vramPun, _najJezgro, _najJezgroProcenat, _jezgroNa100,
+                _imaSnagu ? _energijaWh : null,
+                _imaSnagu && _snagaSekundi > 0 ? _energijaWh * 3600 / _snagaSekundi : null,
+                _drajver is { IsCompletedSuccessfully: true } d ? d.Result : null);
 
             Sacuvaj(izvestaj);
             Zavrsena?.Invoke(izvestaj);
@@ -204,6 +256,10 @@ public sealed class SnimacSesije : ObservableObject
         _najCpuKada = _najGpuKada = null;
         _najJezgro = null;
         _najJezgroProcenat = 0;
+        _energijaWh = _snagaSekundi = 0;
+        _imaSnagu = false;
+        _poslednjiUzorak = null;
+        _drajver = null;
         Tekst = "";
         OnPropertyChanged(nameof(Snima));
     }

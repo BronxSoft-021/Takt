@@ -46,7 +46,14 @@
                             <TextBlock Text="{Binding Uredjaj}" Style="{StaticResource OpisStrane}" Margin="10,0,0,2"
                                        VerticalAlignment="Bottom" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Detalj.Izabran.Ime}" Style="{StaticResource Natpis}" Margin="0,4,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock Text="{Binding Detalj.Izabran.Ime}" Style="{StaticResource Natpis}" VerticalAlignment="Center" />
+                            <!-- The chart's range: live, or the last hour, day or week from the history (30. 11. 2026) -->
+                            <ListBox Style="{StaticResource Pilule}" Margin="14,0,0,0" VerticalAlignment="Center"
+                                     DataContext="{Binding DataContext.Istorija, RelativeSource={RelativeSource AncestorType=Window}}"
+                                     ItemsSource="{Binding OpcijeRaspona}" SelectedItem="{Binding Raspon, Mode=TwoWay}"
+                                     DisplayMemberPath="Naziv" />
+                        </StackPanel>
                         <TextBlock Text="{Binding Zdravlje}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"
                                    Visibility="{Binding ImaZdravlje, Converter={StaticResource BoolUVidljivost}}">
                             <TextBlock.Style>
@@ -73,7 +80,20 @@
                                  Prsten="{Binding Detalj.Izabran.Prsten}"
                                  Mera="{Binding Detalj.Izabran.Senzor.Jedinica}"
                                  Tik="{Binding Detalj.Izabran.Tik}"
-                                 Perioda="{Binding DataContext.Perioda, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                 Perioda="{Binding DataContext.Perioda, RelativeSource={RelativeSource AncestorType=Window}}"
+                                 Visibility="{Binding DataContext.Istorija.Uzivo, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolUVidljivost}}" />
+                <Grid Grid.Row="2" Margin="0,12,0,12"
+                      Visibility="{Binding DataContext.Istorija.Uzivo, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolUNevidljivost}}">
+                    <prikaz:Grafikon Prsten="{Binding DataContext.Istorija.Prsten, RelativeSource={RelativeSource AncestorType=Window}}"
+                                     Visibility="{Binding DataContext.Istorija.ImaPoruku, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolUNevidljivost}}"
+                                     Mera="{Binding Detalj.Izabran.Senzor.Jedinica}"
+                                     Tik="{Binding DataContext.Istorija.Tik, RelativeSource={RelativeSource AncestorType=Window}}"
+                                     Perioda="{Binding DataContext.Istorija.Perioda, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    <TextBlock Text="{Binding DataContext.Istorija.Poruka, RelativeSource={RelativeSource AncestorType=Window}}"
+                               Visibility="{Binding DataContext.Istorija.ImaPoruku, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolUVidljivost}}"
+                               Foreground="{StaticResource Mutan}" FontSize="12.5" TextWrapping="Wrap" MaxWidth="420"
+                               TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
 
                 <!-- Every thread of the processor, like the meters of a multitrack -->
                 <StackPanel Grid.Row="3" Margin="0,0,0,12"

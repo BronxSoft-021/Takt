@@ -1,3 +1,14 @@
+BronxSoft Takt 0.47.105 alfa
+30. 11. 2026.
+
+NOVO
+- Struja po sesiji: procesor i graficka kroz igru, u kWh i dinarima (cena kWh u Podesavanjima, odeljak "Igre").
+- Ista igra kroz vreme: poredjenje sesije sa ostalim sesijama iste igre i tabela; pamti se i drajver graficke.
+- Istorija na grafikonu: Uzivo, 1 h, Dan, 7 dana (iz istorije; trazi ukljuceno "Cuvaj istoriju").
+
+DORADE
+- Izvestaj sesije u engleskom prozoru vidi hotspot i pun VRAM.
+
 BronxSoft Takt 0.44.104 alfa
 30. 11. 2026.
 

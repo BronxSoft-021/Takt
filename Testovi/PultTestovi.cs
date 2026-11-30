@@ -333,4 +333,35 @@ public static class PultTestovi
         Proveri.Da(citanje is >= 0 && upis is >= 0, $"brzine diska {broj}: čita {citanje}, piše {upis}");
         Console.WriteLine($"      disk {broj} (sistem): čita {citanje:0.00} MB/s, piše {upis:0.00} MB/s");
     }
+
+    /// <summary>
+    /// The solo chart over an hour, a day, a week (30. 11. 2026): one row a minute fills an hour of 30-second points
+    /// without holes, a computer that was off leaves a break, and the window reads the service's database without
+    /// writing to it.
+    /// </summary>
+    public static Task IstorijaNaGrafiku()
+    {
+        var sat = Enumerable.Range(0, 61).Select(m => ((long)m * 60, 50.0 + m % 3)).ToList();
+        var tacke = IstorijaGrafika.UTacke(sat, 0, 3600, 120);
+        Proveri.Da(tacke.All(t => t is not null), "sat iz reda u minuti nema rupa");
+
+        var pola = sat.Where(u => u.Item1 <= 1800).ToList();
+        tacke = IstorijaGrafika.UTacke(pola, 0, 3600, 120);
+        Proveri.Da(tacke[50] is not null && tacke[119] is null, "ugašen računar ostavlja prekid");
+
+        var dan = Enumerable.Range(0, 1441).Select(m => ((long)m * 60, (double)m)).ToList();
+        tacke = IstorijaGrafika.UTacke(dan, 0, 86_400, 120);
+        Proveri.Blizu(5.5, tacke[0] ?? -1, 0.6, "tačka dana je prosek svojih 12 minuta");
+
+        var fajl = Spisak.NoviFajl("istorija") + ".db";
+        using (var baza = new Takt.Podaci.Baza(fajl))
+            foreach (var (vreme, vrednost) in sat) baza.Upisi(vreme, "/amdcpu/0/temperature/2", vrednost);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        var procitano = Takt.Podaci.Baza.CitajSamo(fajl, "/amdcpu/0/temperature/2", 600, 1200);
+        Proveri.Jednako(11, procitano.Count, "čita samo traženi raspon, bez upisa");
+        Proveri.Jednako(0, Takt.Podaci.Baza.CitajSamo(fajl + ".nema", "x", 0, 1).Count, "baze još nema: prazno, bez greške");
+        Proveri.Jednako(4, IstorijaGrafika.Opcije.Length, "uživo, sat, dan, nedelja");
+        Proveri.Jednako(720, new IstorijaGrafika { Raspon = IstorijaGrafika.Opcije[2] }.Perioda, "dan: 12 min po tački");
+        return Task.CompletedTask;
+    }
 }

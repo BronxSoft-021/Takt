@@ -129,6 +129,78 @@ public static class IgreTestovi
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Power of a session (30. 11. 2026): the processor's and the graphics card's watts over the time played, the
+    /// price by the user's kWh, and the graphics driver of that session.
+    /// </summary>
+    public static async Task SesijaStruja()
+    {
+        var senzori = new List<SenzorVm>
+        {
+            new(new Senzor(new SenzorKljuc(Grupa.Procesor, "Ryzen", "Potrošnja paketa"), Jedinica.Vat), 0, new Prsten(4)),
+            new(new Senzor(new SenzorKljuc(Grupa.Grafika, "RX 6600", "Potrošnja"), Jedinica.Vat), 1, new Prsten(4)),
+        };
+        var kanali = KanalVm.Napravi(senzori);
+        double?[] v = [60, 140];
+        foreach (var k in kanali) k.Osvezi(new Snimak(DateTime.Now, v), v, v, DateTime.Now);
+
+        var snimac = new SnimacSesije(Spisak.NoviFajl("sesije-struja")) { CitajDrajver = () => "AMD Adrenalin 26.11.2" };
+        IzvestajSesije? izvestaj = null;
+        snimac.Zavrsena += i => izvestaj = i;
+        var igra = new IgraVm();
+        var t = new DateTime(2026, 11, 30, 20, 0, 0);
+        for (int s = 0; s < 3610; s++)
+        {
+            igra.Postavi(new Protokol.Igra(7, "Alan Wake 2", null, 50, 20, 22, 40, 0));
+            snimac.Uzmi(igra, kanali, t.AddSeconds(s));
+        }
+        await Task.Delay(200);
+        for (int s = 3610; s < 3630; s++) { igra.Postavi(null); snimac.Uzmi(igra, kanali, t.AddSeconds(s)); }
+
+        Proveri.Da(izvestaj is not null, "izveštaj postoji");
+        Proveri.Blizu(200, izvestaj!.EnergijaWh ?? 0, 1, "200 W kroz sat = 200 Wh");
+        Proveri.Blizu(200, izvestaj.SnagaW ?? 0, 0.5, "prosečna snaga");
+        Proveri.Jednako("AMD Adrenalin 26.11.2", izvestaj.Drajver, "drajver te sesije");
+        IzvestajSesije.CenaKwh = 12;
+        Proveri.Da(izvestaj.StrujaTekst!.Contains("0,20 kWh") && izvestaj.StrujaTekst.Contains("≈ 2,4 din"),
+            $"struja i cena (bilo: „{izvestaj.StrujaTekst}“)");
+        Proveri.Da(izvestaj.Redovi.Any(r => r.StartsWith("Drajver grafičke")), "drajver je u izveštaju");
+
+        // An old report (before 30. 11.) reads without the new fields.
+        var star = System.Text.Json.JsonSerializer.Deserialize<IzvestajSesije>(
+            """{"Igra":"Dead Space","Pocetak":"2026-11-18T21:00:00","TrajanjeSekundi":600,"ProsekFps":60,"Low1":48,"Stucanja":0,"VramPunSekundi":0,"NajJezgroProcenat":0,"JezgroNa100Sekundi":0}""");
+        Proveri.Da(star is { EnergijaWh: null, Drajver: null, StrujaTekst: null }, "stari izveštaj se čita, bez struje");
+
+        Proveri.Jednako("560.94", DrajverGrafike.Nvidia("32.0.15.6094"), "NVIDIA broj iz Windowsovog");
+    }
+
+    /// <summary>
+    /// One game across its sessions (30. 11. 2026): the chosen one against the average of the others, and the
+    /// session where the graphics driver changed.
+    /// </summary>
+    public static Task PoredjenjeSesija()
+    {
+        IzvestajSesije S(string igra, int dan, double fps, double gpu, string drajver) =>
+            new(igra, new DateTime(2026, 11, dan, 20, 0, 0), 3600, fps, fps * 0.7, 0, 70, null, gpu, null, null, 0, null, 0, 0,
+                300, 200, drajver);
+
+        var a = S("Alan Wake 2", 20, 50, 70, "AMD Adrenalin 26.10.2");
+        var b = S("Alan Wake 2", 24, 52, 72, "AMD Adrenalin 26.10.2");
+        var c = S("Alan Wake 2", 29, 47, 76, "AMD Adrenalin 26.11.2");
+        var x = S("Dead Space", 28, 90, 60, "AMD Adrenalin 26.11.2");
+        var vm = new SesijeVm([c, x, b, a]);
+
+        Proveri.Da(ReferenceEquals(c, vm.Izabrana) && vm.ImaPoredjenje, "najnovija je izabrana i ima sa čim da se poredi");
+        Proveri.Jednako(3, vm.IstaIgra.Count, "samo sesije iste igre");
+        Proveri.Da(vm.IstaIgra[0] is { Ova: true, NoviDrajver: true } && !vm.IstaIgra[1].NoviDrajver, "označena ova i novi drajver");
+        Proveri.Da(vm.Poredjenje[1] == "Prosečan FPS: 47 FPS, za 4 manje (prosek 51)", $"FPS prema proseku (bilo: „{vm.Poredjenje[1]}“)");
+        Proveri.Da(vm.Poredjenje.Any(r => r.Contains("26.10.2 → 26.11.2")), "rečenica o novom drajveru");
+
+        vm.Izabrana = x;
+        Proveri.Da(!vm.ImaPoredjenje, "igra sa jednom sesijom nema poređenje");
+        return Task.CompletedTask;
+    }
+
     /// <summary>Ten seconds to start, the game plays, stops: after fifteen seconds the report is saved.</summary>
     public static Task Sesija()
     {

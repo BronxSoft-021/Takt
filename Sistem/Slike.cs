@@ -28,6 +28,13 @@ public static class Slike
                 Sacuvaj(prozor, Path.Combine(folder, $"{kanal.Naslov.Replace(' ', '-').Replace(".", "")}.png"));
             }
 
+            // The first channel over the last hour, from the history (or the sentence saying why there is none).
+            vm.Kanal = vm.Kanali.FirstOrDefault();
+            vm.Istorija.Raspon = IstorijaGrafika.Opcije[1];
+            await Task.Delay(900);
+            Sacuvaj(prozor, Path.Combine(folder, "Istorija.png"));
+            vm.Istorija.Raspon = IstorijaGrafika.Opcije[0];
+
             vm.PrikaziSesije();
             await Task.Delay(400);
             Sacuvaj(prozor, Path.Combine(folder, "Sesije.png"));

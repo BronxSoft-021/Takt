@@ -175,6 +175,31 @@ public sealed class Baza : IDisposable
         return rezultat;
     }
 
+    /// <summary>
+    /// One sensor's rows, read without opening the database for writing: the window reads the service's history
+    /// (in ProgramData, written by the service) for the solo chart, and must neither create tables there nor change
+    /// its journal. An empty list when the file does not exist yet.
+    /// </summary>
+    public static List<(long Vreme, double Vrednost)> CitajSamo(string putanja, string kljuc, long od, long doVreme)
+    {
+        var rezultat = new List<(long Vreme, double Vrednost)>();
+        if (!File.Exists(putanja)) return rezultat;
+
+        using var veza = new SqliteConnection($"Data Source={putanja};Mode=ReadOnly");
+        veza.Open();
+        using var naredba = veza.CreateCommand();
+        naredba.CommandText =
+            "select vreme, vrednost from uzorci where senzor = $senzor and vreme >= $od and vreme <= $do order by vreme;";
+        naredba.Parameters.AddWithValue("$senzor", kljuc);
+        naredba.Parameters.AddWithValue("$od", od);
+        naredba.Parameters.AddWithValue("$do", doVreme);
+
+        using var citac = naredba.ExecuteReader();
+        while (citac.Read())
+            rezultat.Add((citac.GetInt64(0), citac.GetDouble(1)));
+        return rezultat;
+    }
+
     /// <summary>Drops everything older than the given moment. Returns how many rows went.</summary>
     public int OcistiPre(long vreme)
     {

@@ -48,6 +48,12 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         }
 
         _birac = new BiracIgre(() => Podesavanja.NisuIgre, () => Podesavanja.SuIgre);
+        IzvestajSesije.CenaKwh = Podesavanja.CenaKwh;
+        // A new range is read at once, not at the next reading.
+        Istorija.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IstorijaGrafika.Raspon)) OsveziIstoriju();
+        };
         Igre = new IgreVm((ime, jeste) => OznaciIgru(ime, jeste), SkiniSaSpiska);
         PodesavanjaVm = new PodesavanjaVm(Podesavanja, ObrisiIstoriju, PromeniOsvezavanje, PromeniDiskMetar) { Igre = Igre };
         Stanje = Tekst.T("Učitavam senzore…");
@@ -111,6 +117,16 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
     /// <summary>The "Igre" part of the settings: programs drawing now and the user's two lists.</summary>
     public IgreVm Igre { get; }
+
+    /// <summary>The solo chart's range: live, or an hour, a day, a week from the history (30. 11. 2026).</summary>
+    public IstorijaGrafika Istorija { get; } = new();
+
+    /// <summary>The history the solo chart reads: the service's when the service reads the sensors, else our own.</summary>
+    private string BazaIstorije => _pomocnik is { JeUsluga: true } ? PodaciUsluge.Baza : Putanje.Baza;
+
+    private void OsveziIstoriju() =>
+        Istorija.Osvezi(Kanal?.Detalj.Izabran?.Senzor.Kljuc.Tekst, BazaIstorije, _rad.Istorija, _rad.IstorijaDana,
+            posao => _dispatcher.BeginInvoke(posao));
 
     /// <summary>
     /// "Ovo je igra" (<paramref name="jeste"/> true) or "Nije igra": the name goes on one list and off the other.
@@ -749,6 +765,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         ProveriAutoScenu(sada);
         ProveriDiskIgre(sada);
         OsveziIgre();
+        OsveziIstoriju();
         ProveriZdravlje();
         OsveziZdravlje();
     }

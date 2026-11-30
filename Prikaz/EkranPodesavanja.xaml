@@ -187,6 +187,19 @@
                         </StackPanel>
                     </StackPanel>
 
+                    <!-- Price of electricity for the session report (30. 11. 2026) -->
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <TextBlock Text="{prikaz:T 'Cena struje za izveštaj sesije:'}" Foreground="{StaticResource Mutan}"
+                                   FontSize="12" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding CenaKwh}" Width="64" Margin="8,0,6,0" Padding="6,3" FontSize="12.5"
+                                 Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}"
+                                 BorderBrush="{StaticResource LinijaJaka}" CaretBrush="{StaticResource Akcenat}"
+                                 TextAlignment="Right" VerticalContentAlignment="Center" />
+                        <TextBlock Text="{prikaz:T 'din/kWh'}" Foreground="{StaticResource Mutan}" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{prikaz:T 'Sa porezima, sa tvog računa. Podrazumevano 12: EPS zelena zona, viša tarifa. Računa se samo procesor i grafička karta, ne ceo računar.'}"
+                               Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0" />
+
                     <Border Height="1" Background="{StaticResource Linija}" Margin="0,18,0,16" />
 
                     <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'DRAJVER (PAWNIO)'}" />

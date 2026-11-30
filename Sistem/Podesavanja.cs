@@ -32,6 +32,9 @@ public sealed class Podesavanja
     /// <summary>Programs the user marked "Ovo je igra": a game also in a window (WinUAE, StarCraft…).</summary>
     public List<string> SuIgre { get; set; } = [];
 
+    /// <summary>Price of one kWh in dinars, taxes in, for the session report's "≈ 12 din".</summary>
+    public double CenaKwh { get; set; } = 12;
+
     /// <summary>"sr" (Serbian) or "en" (English). Takes effect at the next start, like the driver.</summary>
     public string Jezik { get; set; } = Tekst.Srpski;
 
@@ -125,6 +128,7 @@ public sealed class Podesavanja
         Utisani ??= [];
         NisuIgre ??= [];
         SuIgre ??= [];
+        if (double.IsNaN(CenaKwh) || CenaKwh is < 0 or > 1000) CenaKwh = 12;
         return this;
     }
 }
