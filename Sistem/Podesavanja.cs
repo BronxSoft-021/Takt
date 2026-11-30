@@ -29,6 +29,9 @@ public sealed class Podesavanja
     /// <summary>Programs the user marked "Nije igra" in the session list: never a game, never a session.</summary>
     public List<string> NisuIgre { get; set; } = [];
 
+    /// <summary>Programs the user marked "Ovo je igra": a game also in a window (WinUAE, StarCraft…).</summary>
+    public List<string> SuIgre { get; set; } = [];
+
     /// <summary>"sr" (Serbian) or "en" (English). Takes effect at the next start, like the driver.</summary>
     public string Jezik { get; set; } = Tekst.Srpski;
 
@@ -108,6 +111,7 @@ public sealed class Podesavanja
         var kopija = (Podesavanja)MemberwiseClone();
         kopija.Utisani = [.. Utisani];
         kopija.NisuIgre = [.. NisuIgre];
+        kopija.SuIgre = [.. SuIgre];
         return kopija;
     }
 
@@ -120,6 +124,7 @@ public sealed class Podesavanja
         if (!Vm.KanalVm.VrsteDiskova.Contains(DiskMetar)) DiskMetar = "Temperatura";
         Utisani ??= [];
         NisuIgre ??= [];
+        SuIgre ??= [];
         return this;
     }
 }

@@ -198,6 +198,24 @@ public static class TekstEngleski
         ["Menja se odmah; isto bira i desni klik na traku diskova. Za vreme igre traka pokazuje samo disk sa kog je igra pokrenuta."] =
             "Changes at once; a right click on the drive strip picks the same. During a game the strip shows only the drive the game was started from.",
         ["Životni vek (SMART)"] = "Lifetime (SMART)",
+        ["IGRE"] = "GAMES",
+        ["nema tog merenja"] = "no such reading",
+        ["Igra je program koji crta preko celog ekrana. Igru u prozoru (WinUAE, StarCraft…) pokreni, pa je ovde označi sa „Ovo je igra“."] =
+            "A game is a program that draws over the whole screen. Start a game that runs in a window (WinUAE, StarCraft…), then mark it here with \"This is a game\".",
+        ["Sada crtaju:"] = "Drawing now:",
+        ["Spisak daje usluga (potpuni nadzor); bez nje Takt ne broji kadrove."] =
+            "The list comes from the service (full monitoring); without it Takt does not count frames.",
+        ["Nijedan program sada ne crta."] = "No program is drawing now.",
+        ["Ovo je igra"] = "This is a game",
+        ["Uvek igra (i u prozoru):"] = "Always a game (in a window too):",
+        ["Nikad igra:"] = "Never a game:",
+        ["Skini sa spiska (važi opšte pravilo: igra je ono što je preko celog ekrana)"] =
+            "Remove from the list (the usual rule applies: a game is what covers the whole screen)",
+        ["igra sada"] = "the game now",
+        ["uvek igra"] = "always a game",
+        ["nije igra"] = "not a game",
+        ["svakodnevni program"] = "everyday program",
+        ["igra samo preko celog ekrana"] = "a game only in full screen",
         ["Disk igre"] = "Game drive",
         ["čita"] = "read",
         ["piše"] = "write",

@@ -31,6 +31,9 @@ public sealed class PodesavanjaVm : ObservableObject
         _promeniMetar = promeniMetar;
     }
 
+    /// <summary>The "Igre" part: programs drawing now and the user's lists. Null in tests without a window.</summary>
+    public IgreVm? Igre { get; init; }
+
     public int[] OpcijeOsvezavanja { get; } = [1, 2, 5];
     public int[] OpcijeDana { get; } = [1, 7, 30, 90];
 

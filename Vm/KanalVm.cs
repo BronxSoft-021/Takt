@@ -308,7 +308,7 @@ public sealed class KanalVm : ObservableObject
     /// rather than asking for monitoring that is already running.
     /// </summary>
     public string DrugiTekst => Prazan
-        ? Detalj.Senzori.Count > 0 ? Tekst.T("nema termometra")
+        ? Detalj.Senzori.Count > 0 ? Tekst.T(GlavnaVrsta == "Temperatura" ? "nema termometra" : "nema tog merenja")
         : !PawnIo.JeTu ? Tekst.T("traži drajver") : PotpunNadzor ? Tekst.T("nema senzora") : Tekst.T("traži nadzor")
         : JeGrupa ? (Meraci.Count > 1 ? Najtopliji : "")
         : Desni?.Senzor.Vrednost ?? "";

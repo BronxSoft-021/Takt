@@ -76,6 +76,7 @@ public static class Spisak
         ("scena: sama se pali kad igra počne, Esc se poštuje", PrikazTestovi.ScenaSama),
         ("igre: 1% low sesije iz najgorih 1 % sekundi", IgreTestovi.Low1Sesije),
         ("igre: koja je igra (prvi plan, Takt, pregledač)", IgreTestovi.Birac),
+        ("igre: „Ovo je igra“ i spisak u podešavanjima", IgreTestovi.OvoJeIgra),
         ("igre: sesija se snima sama i pravi izveštaj", IgreTestovi.Sesija),
         ("igre: igra ne nestaje posle tri sekunde", IgreTestovi.NeNestaje),
         ("pult: clip lampica se pali i ostaje do klika", IgreTestovi.Clip),

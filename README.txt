@@ -1,3 +1,13 @@
+BronxSoft Takt 0.44.104 alfa
+30. 11. 2026.
+
+NOVO
+- "Ovo je igra": igra koja radi u prozoru (WinUAE, StarCraft...) moze se oznaciti u Podesavanjima, odeljak
+  "Igre", i tada dobija sesiju, Scenu i disk igre i kad nije preko celog ekrana.
+
+DORADE
+- Odeljak "Igre" pokazuje koji programi sada crtaju; programi oznaceni sa "Nije igra" mogu da se skinu sa spiska.
+
 BronxSoft Takt 0.43.103 alfa
 22. 11. 2026.
 

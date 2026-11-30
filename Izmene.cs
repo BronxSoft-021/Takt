@@ -20,6 +20,13 @@ public static class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("alfa", "30. 11. 2026.",
+        [
+            "**„Ovo je igra“**: igru koja radi u prozoru (WinUAE, StarCraft…) Takt ne prepoznaje sam, jer je igra samo ono što je preko celog ekrana. Pokreni je, pa je u Podešavanjima, odeljak „Igre“, označi sa „Ovo je igra“: od tada dobija sesiju, Scenu i disk igre i kad je u prozoru.",
+        ],
+        [
+            "Odeljak „Igre“ pokazuje i koji programi upravo crtaju i šta Takt misli o njima, a programi označeni sa „Nije igra“ sad se vide na spisku i mogu da se skinu sa njega (ranije nisu mogli).",
+        ]),
         new("alfa", "22. 11. 2026.",
         [
             "**Desni klik na traku „Diskovi“** bira šta merači pokazuju: temperaturu, brzinu čitanja, brzinu upisa, životni vek (SMART) ili zauzeće. Menja se odmah, a izbor se pamti.",

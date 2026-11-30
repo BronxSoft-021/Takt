@@ -19,6 +19,21 @@ public partial class EkranPodesavanja : UserControl
 
     private void NaDrajver(object sender, RoutedEventArgs e) => Vm?.OtvoriDrajver();
 
+    private void NaOvoJeIgra(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string ime }) Vm?.Igre?.OvoJeIgra(ime);
+    }
+
+    private void NaNijeIgra(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string ime }) Vm?.Igre?.NijeIgra(ime);
+    }
+
+    private void NaSkini(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string ime }) Vm?.Igre?.Skini(ime);
+    }
+
     /// <summary>The page is longer than the window; the wheel moves it smoothly, like the console.</summary>
     private void NaTockic(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {

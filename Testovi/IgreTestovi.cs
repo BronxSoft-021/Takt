@@ -82,6 +82,53 @@ public static class IgreTestovi
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// "Ovo je igra" (30. 11. 2026): WinUAE in a window is a game once marked, the mark wins over "Nije igra" and over
+    /// the everyday list, and it still has to be in front. The settings list shows each program once, says what
+    /// Takt thinks of it, and keeps its rows while they only change numbers.
+    /// </summary>
+    public static Task OvoJeIgra()
+    {
+        var amiga = new Protokol.Igra(70, "winuae64", null, 50, 20, 22, 48, 0);
+        var pregledac = new Protokol.Igra(30, "chrome", null, 60, 16, 17, 55, 0);
+        var takt = new Protokol.Igra(20, "Takt", null, 2, 500, 500, 0, 0);
+        List<string> su = [], nisu = ["winuae64"];
+        var birac = new BiracIgre(() => nisu, () => su);
+
+        Proveri.Jednako(null, birac.Izaberi([amiga], 70, _ => false)?.Pid, "WinUAE u prozoru, neoznačen: nije igra");
+        su.Add("winuae64");
+        Proveri.Jednako(70, birac.Izaberi([amiga], 70, _ => false)?.Pid, "„Ovo je igra“: i u prozoru, i preko „Nije igra“");
+        Proveri.Jednako(70, birac.Izaberi([amiga, takt], 20, _ => false)?.Pid, "klik na Takt je ne prekida");
+        Proveri.Jednako(null, new BiracIgre(null, () => su).Izaberi([amiga], 20, _ => false)?.Pid, "mora biti napred da bi počela");
+        su.Add("chrome");
+        Proveri.Jednako(30, new BiracIgre(null, () => su).Izaberi([pregledac], 30, _ => false)?.Pid, "oznaka važi i za svakodnevni program");
+
+        int oznaceno = 0;
+        var vm = new IgreVm((_, _) => oznaceno++, _ => { });
+        vm.Osvezi(null, null, [], []);
+        Proveri.Da(vm.NemaIzvora, "bez usluge kaže zašto nema spiska");
+
+        var dva = new Protokol.Igra(71, "winuae64", null, 25, 40, 44, 20, 0);
+        vm.Osvezi([amiga, dva, pregledac, takt], 70, ["winuae64"], ["Viber"]);
+        Proveri.Jednako("chrome, winuae64", string.Join(", ", vm.Crtaju.Select(r => r.Ime)), "jedan red po programu, bez Takta, najbrži prvi");
+        var red = vm.Crtaju.Single(r => r.Ime == "winuae64");
+        var hrom = vm.Crtaju.Single(r => r.Ime == "chrome");
+        Proveri.Jednako("igra sada", red.Stanje, "igra koju Takt sada prati");
+        Proveri.Da(!red.MozeIgra && red.MozeNije, "označena: nudi samo „Nije igra“");
+        Proveri.Jednako("svakodnevni program", hrom.Stanje, "pregledač");
+        Proveri.Da(hrom.MozeIgra && !hrom.MozeNije, "pregledač nudi samo „Ovo je igra“");
+        Proveri.Da(vm.ImaSuIgre && vm.ImaNisuIgre, "oba spiska se vide");
+
+        vm.Osvezi([amiga with { Fps = 49 }], null, ["winuae64"], []);
+        Proveri.Da(ReferenceEquals(red, vm.Crtaju.Single()), "red ostaje isti objekat (dugme se ne pomera ispod miša)");
+        Proveri.Jednako("uvek igra", red.Stanje, "označena, a ne prati se sada");
+        Proveri.Da(!vm.ImaNisuIgre, "prazan spisak se skriva");
+
+        vm.OvoJeIgra("x");
+        Proveri.Jednako(1, oznaceno, "dugme ide do prozora koji čuva spisak");
+        return Task.CompletedTask;
+    }
+
     /// <summary>Ten seconds to start, the game plays, stops: after fifteen seconds the report is saved.</summary>
     public static Task Sesija()
     {

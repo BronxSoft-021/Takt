@@ -42,10 +42,14 @@ public sealed class ProzorVm : ObservableObject, IDisposable
             _rad = Podesavanja.Kopija();
             _rad.ProbniPodaci = true;
             _rad.Istorija = false;
+            // ... and the made-up game must not open the Scene by itself: every screenshot came out as the Scene
+            // when the user had "Prelazi u Scenu kad igra počne" on (found 30. 11. 2026).
+            _rad.ScenaSaIgre = false;
         }
 
-        _birac = new BiracIgre(() => Podesavanja.NisuIgre);
-        PodesavanjaVm = new PodesavanjaVm(Podesavanja, ObrisiIstoriju, PromeniOsvezavanje, PromeniDiskMetar);
+        _birac = new BiracIgre(() => Podesavanja.NisuIgre, () => Podesavanja.SuIgre);
+        Igre = new IgreVm((ime, jeste) => OznaciIgru(ime, jeste), SkiniSaSpiska);
+        PodesavanjaVm = new PodesavanjaVm(Podesavanja, ObrisiIstoriju, PromeniOsvezavanje, PromeniDiskMetar) { Igre = Igre };
         Stanje = Tekst.T("Učitavam senzore…");
     }
 
@@ -100,26 +104,71 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     /// </summary>
     public IReadOnlyList<IzvestajSesije> NijeIgra(string igra, bool obrisiSesije)
     {
-        if (!Podesavanja.NisuIgre.Contains(igra, StringComparer.OrdinalIgnoreCase))
+        OznaciIgru(igra, false);
+        if (obrisiSesije) Sesija.Obrisi(igra);
+        return Sesija.Ucitaj();
+    }
+
+    /// <summary>The "Igre" part of the settings: programs drawing now and the user's two lists.</summary>
+    public IgreVm Igre { get; }
+
+    /// <summary>
+    /// "Ovo je igra" (<paramref name="jeste"/> true) or "Nije igra": the name goes on one list and off the other.
+    /// Only the two lists are written to the settings file, like <see cref="Scena"/> - unsaved choices on the
+    /// settings screen do not go with them.
+    /// </summary>
+    public void OznaciIgru(string igra, bool jeste)
+    {
+        PromeniSpiskove(p =>
         {
-            Podesavanja.NisuIgre.Add(igra);
-            if (ReferenceEquals(_rad, Podesavanja))
+            Skini(p.SuIgre, igra);
+            Skini(p.NisuIgre, igra);
+            (jeste ? p.SuIgre : p.NisuIgre).Add(igra);
+        });
+    }
+
+    /// <summary>The × beside a name in the settings: off both lists, back to the usual rule (full screen).</summary>
+    public void SkiniSaSpiska(string igra)
+    {
+        PromeniSpiskove(p =>
+        {
+            Skini(p.SuIgre, igra);
+            Skini(p.NisuIgre, igra);
+        });
+    }
+
+    private static void Skini(List<string> spisak, string ime) =>
+        spisak.RemoveAll(n => n.Equals(ime, StringComparison.OrdinalIgnoreCase));
+
+    private void PromeniSpiskove(Action<Sistem.Podesavanja> izmena)
+    {
+        izmena(Podesavanja);
+        if (!ReferenceEquals(_rad, Podesavanja)) izmena(_rad);
+        else
+        {
+            try
             {
-                try
-                {
-                    var naDisku = Sistem.Podesavanja.Ucitaj();
-                    if (!naDisku.NisuIgre.Contains(igra, StringComparer.OrdinalIgnoreCase)) naDisku.NisuIgre.Add(igra);
-                    naDisku.Sacuvaj();
-                }
-                catch (Exception ex)
-                {
-                    Dnevnik.Greska("Čuvanje spiska „Nije igra“", ex);
-                }
+                var naDisku = Sistem.Podesavanja.Ucitaj();
+                izmena(naDisku);
+                naDisku.Sacuvaj();
+            }
+            catch (Exception ex)
+            {
+                Dnevnik.Greska("Čuvanje spiska igara", ex);
             }
         }
 
-        if (obrisiSesije) Sesija.Obrisi(igra);
-        return Sesija.Ucitaj();
+        OsveziIgre();
+    }
+
+    /// <summary>The settings' list of programs drawing now: only while the settings are open.</summary>
+    private void OsveziIgre()
+    {
+        if (Prikaz is not Takt.Vm.PodesavanjaVm) return;
+        var crtaju = _pomocnik is { } izvor ? izvor.Igre
+            : _kadrovi is { } kadrovi ? kadrovi.Stanje().ToArray()
+            : _rad.ProbniPodaci ? [ProbnaIgra(DateTime.Now)] : null;
+        Igre.Osvezi(crtaju, Igra.Aktivna ? Igra.Pid : null, Podesavanja.SuIgre, Podesavanja.NisuIgre);
     }
 
     /// <summary>
@@ -699,6 +748,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         Sesija?.Uzmi(Igra, Kanali, sada);
         ProveriAutoScenu(sada);
         ProveriDiskIgre(sada);
+        OsveziIgre();
         ProveriZdravlje();
         OsveziZdravlje();
     }
@@ -883,6 +933,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         _prePodesavanja = _kanal ?? _prePodesavanja;
         Kanal = null;
         Prikaz = PodesavanjaVm;
+        OsveziIgre();
     }
 
     /// <summary>The gear in the header: opens the settings, or closes them and brings the channel back.</summary>

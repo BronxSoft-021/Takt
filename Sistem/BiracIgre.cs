@@ -12,6 +12,8 @@ namespace Takt.Sistem;
 /// the last game stays until it stops drawing.
 /// Until 21. 11. 2026 a window was enough: Viber (48 FPS while chatting), RadioBOSS and Slack were recorded as
 /// game sessions - 30 of them in three days - and the Scene opened by itself over them.
+/// A program the user marked "Ovo je igra" is a game in a window too (WinUAE, StarCraft in a window; 30. 11. 2026):
+/// that mark wins over every other rule, the everyday list included.
 /// </summary>
 public sealed class BiracIgre
 {
@@ -30,10 +32,16 @@ public sealed class BiracIgre
     };
 
     private readonly Func<IEnumerable<string>> _nisuIgre;
+    private readonly Func<IEnumerable<string>> _suIgre;
     private int? _pid;
 
     /// <param name="nisuIgre">The names the user marked "Nije igra" (as the session list shows them).</param>
-    public BiracIgre(Func<IEnumerable<string>>? nisuIgre = null) => _nisuIgre = nisuIgre ?? (() => []);
+    /// <param name="suIgre">The names the user marked "Ovo je igra": a game even in a window.</param>
+    public BiracIgre(Func<IEnumerable<string>>? nisuIgre = null, Func<IEnumerable<string>>? suIgre = null)
+    {
+        _nisuIgre = nisuIgre ?? (() => []);
+        _suIgre = suIgre ?? (() => []);
+    }
 
     /// <summary>The game among <paramref name="igre"/>, or null. Called once per reading.</summary>
     public Protokol.Igra? Izaberi(Protokol.Igra[] igre) =>
@@ -65,15 +73,28 @@ public sealed class BiracIgre
     }
 
     private bool JeIgra(Protokol.Igra igra, Func<int, bool> ceoEkran) =>
-        igra.Fps >= 5 && !NijeIgra(igra.Ime) && ceoEkran(igra.Pid);
+        igra.Fps >= 5 && (JesteIgra(igra.Ime) || (!NijeIgra(igra.Ime) && ceoEkran(igra.Pid)));
 
     /// <summary>Everyday programs and the ones the user marked, by the raw process name or the shown one.</summary>
     private bool NijeIgra(string proces)
     {
-        if (Svakodnevni.Contains(proces)) return true;
+        if (JesteIgra(proces)) return false;
+        if (Svakodnevan(proces)) return true;
+        return NaSpisku(_nisuIgre(), proces);
+    }
+
+    /// <summary>The user marked it "Ovo je igra".</summary>
+    private bool JesteIgra(string proces) => NaSpisku(_suIgre(), proces);
+
+    /// <summary>One of the programs that are never a game unless the user says so (browsers, players, chat).</summary>
+    public static bool Svakodnevan(string proces) => Svakodnevni.Contains(proces);
+
+    /// <summary>A name on one of the user's lists, compared with the raw process name and with the shown one.</summary>
+    public static bool NaSpisku(IEnumerable<string> spisak, string proces)
+    {
         var ime = Vm.IgraVm.LepoIme(proces);
-        return _nisuIgre().Any(n => n.Equals(proces, StringComparison.OrdinalIgnoreCase) ||
-                                    n.Equals(ime, StringComparison.OrdinalIgnoreCase));
+        return spisak.Any(n => n.Equals(proces, StringComparison.OrdinalIgnoreCase) ||
+                               n.Equals(ime, StringComparison.OrdinalIgnoreCase));
     }
 
     private static int? Prednji()

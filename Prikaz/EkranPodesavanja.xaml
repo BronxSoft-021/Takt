@@ -95,6 +95,100 @@
 
                     <Border Height="1" Background="{StaticResource Linija}" Margin="0,18,0,16" />
 
+                    <!-- Games: programs drawing now, and the user's two lists (30. 11. 2026) -->
+                    <StackPanel DataContext="{Binding Igre}">
+                        <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'IGRE'}" />
+                        <TextBlock Text="{prikaz:T 'Igra je program koji crta preko celog ekrana. Igru u prozoru (WinUAE, StarCraft…) pokreni, pa je ovde označi sa „Ovo je igra“.'}"
+                                   Foreground="{StaticResource Mutan}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" />
+
+                        <TextBlock Text="{prikaz:T 'Sada crtaju:'}" Foreground="{StaticResource Bled}" FontSize="11" Margin="0,12,0,0" />
+                        <TextBlock Text="{prikaz:T 'Spisak daje usluga (potpuni nadzor); bez nje Takt ne broji kadrove.'}"
+                                   Foreground="{StaticResource Bled}" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding NemaIzvora, Converter={StaticResource BoolUVidljivost}}" />
+                        <TextBlock Text="{prikaz:T 'Nijedan program sada ne crta.'}" Foreground="{StaticResource Bled}"
+                                   FontSize="11.5" Margin="0,6,0,0"
+                                   Visibility="{Binding NistaNeCrta, Converter={StaticResource BoolUVidljivost}}" />
+                        <ItemsControl ItemsSource="{Binding Crtaju}" Margin="0,4,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="64" />
+                                            <ColumnDefinition Width="170" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Ime}" Foreground="{StaticResource Tekst}" FontSize="12.5"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Ime}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Fps}" Foreground="{StaticResource Mutan}" FontSize="12"
+                                                   VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Stanje}" Foreground="{StaticResource Bled}" FontSize="11.5"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal">
+                                            <Button Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Ovo je igra'}" Tag="{Binding Ime}"
+                                                    Click="NaOvoJeIgra" Padding="10,3" Margin="6,0,0,0"
+                                                    Visibility="{Binding MozeIgra, Converter={StaticResource BoolUVidljivost}}" />
+                                            <Button Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Nije igra'}" Tag="{Binding Ime}"
+                                                    Click="NaNijeIgra" Padding="10,3" Margin="6,0,0,0"
+                                                    Visibility="{Binding MozeNije, Converter={StaticResource BoolUVidljivost}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel Visibility="{Binding ImaSuIgre, Converter={StaticResource BoolUVidljivost}}">
+                            <TextBlock Text="{prikaz:T 'Uvek igra (i u prozoru):'}" Foreground="{StaticResource Bled}" FontSize="11" Margin="0,14,0,0" />
+                            <ItemsControl ItemsSource="{Binding SuIgre}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Linija}" BorderThickness="1"
+                                            CornerRadius="999" Padding="10,2,4,2" Margin="0,0,6,6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="12"
+                                                       VerticalAlignment="Center" />
+                                            <Button Style="{StaticResource Taster}" Content="&#x2715;" Tag="{Binding}" Click="NaSkini"
+                                                    Margin="6,0,0,0" Padding="0" Width="20" Height="20" FontSize="10"
+                                                    ToolTip="{prikaz:T 'Skini sa spiska (važi opšte pravilo: igra je ono što je preko celog ekrana)'}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding ImaNisuIgre, Converter={StaticResource BoolUVidljivost}}">
+                            <TextBlock Text="{prikaz:T 'Nikad igra:'}" Foreground="{StaticResource Bled}" FontSize="11" Margin="0,14,0,0" />
+                            <ItemsControl ItemsSource="{Binding NisuIgre}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Linija}" BorderThickness="1"
+                                            CornerRadius="999" Padding="10,2,4,2" Margin="0,0,6,6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="12"
+                                                       VerticalAlignment="Center" />
+                                            <Button Style="{StaticResource Taster}" Content="&#x2715;" Tag="{Binding}" Click="NaSkini"
+                                                    Margin="6,0,0,0" Padding="0" Width="20" Height="20" FontSize="10"
+                                                    ToolTip="{prikaz:T 'Skini sa spiska (važi opšte pravilo: igra je ono što je preko celog ekrana)'}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Height="1" Background="{StaticResource Linija}" Margin="0,18,0,16" />
+
                     <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'DRAJVER (PAWNIO)'}" />
                     <DockPanel Margin="0,9,0,0">
                         <Button DockPanel.Dock="Right" Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Otvori pawnio.eu'}"
