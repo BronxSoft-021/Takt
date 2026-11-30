@@ -45,6 +45,8 @@ public sealed class ProzorVm : ObservableObject, IDisposable
             // ... and the made-up game must not open the Scene by itself: every screenshot came out as the Scene
             // when the user had "Prelazi u Scenu kad igra počne" on (found 30. 11. 2026).
             _rad.ScenaSaIgre = false;
+            // Probe disks have temperatures only: another choice left the disk strip saying "nema tog merenja".
+            _rad.DiskMetar = KanalVm.VrsteDiskova[0];
         }
 
         _birac = new BiracIgre(() => Podesavanja.NisuIgre, () => Podesavanja.SuIgre);
@@ -89,7 +91,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     /// A made-up 70-minute session for probe runs: steady at first, then the VRAM fills after 45 minutes and the
     /// stutters begin - the story the curve is there to tell. Public for a test.
     /// </summary>
-    public static IzvestajSesije ProbnaSesija(DateTime pocetak)
+    public static IzvestajSesije ProbnaSesija(DateTime pocetak, string ime = "Probna igra", double brzina = 1)
     {
         var kriva = new SakupljacKrive();
         double zbir = 0, low = double.MaxValue;
@@ -98,7 +100,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         {
             if (s is > 1500 and < 1560) continue;                    // an Alt+Tab: a gap in the curve
             bool pun = s > 45 * 60;
-            double fps = 72 + 6 * Math.Sin(s / 90.0) - (pun ? 9 : 0) - (s % 600 < 20 ? 14 : 0);
+            double fps = (72 + 6 * Math.Sin(s / 90.0) - (pun ? 9 : 0) - (s % 600 < 20 ? 14 : 0)) * brzina;
             int z = pun && s % 14 == 0 ? 1 : 0;
             double l = fps * (pun ? 0.45 : 0.78);
             zbir += fps;
@@ -108,7 +110,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
                 pun ? 96 + s % 3 : 70 + s / 120.0, z);
         }
 
-        return new IzvestajSesije("Probna igra", pocetak, sekundi, zbir / (sekundi / 2.0), 31, zastoji,
+        return new IzvestajSesije(ime, pocetak, sekundi, zbir / (sekundi / 2.0), 31, zastoji,
             73.5, pocetak.AddMinutes(52), 68.2, pocetak.AddMinutes(61), 84, 25 * 60, "jezgro 3", 88, 0,
             420, 180, "AMD Adrenalin 26.11.2", kriva.Gotova(), "Viber 1,0 GB VRAM · Edge 920 MB VRAM");
     }
@@ -127,9 +129,19 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
         _prePodesavanja = _kanal ?? _prePodesavanja;
         Kanal = null;
-        var sesije = Sesija.Ucitaj();
-        // Probe runs (and the screenshots) get a made-up session with a curve, so the curve can be seen.
-        if (_rad.ProbniPodaci) sesije = [ProbnaSesija(DateTime.Today.AddHours(20)), .. sesije];
+        // Probe runs (and the screenshots, which go to the public README) show only made-up sessions with a curve:
+        // the person's own games stay out of them.
+        var danas = DateTime.Today;
+        IReadOnlyList<IzvestajSesije> sesije = _rad.ProbniPodaci
+            ?
+            [
+                ProbnaSesija(danas.AddHours(20)),
+                ProbnaSesija(danas.AddDays(-2).AddHours(21), "Probna igra", 0.92),
+                ProbnaSesija(danas.AddDays(-4).AddHours(19), "Druga igra", 1.3),
+                ProbnaSesija(danas.AddDays(-9).AddHours(20), "Probna igra", 1.05),
+                ProbnaSesija(danas.AddDays(-11).AddHours(18), "Treća igra", 0.8),
+            ]
+            : Sesija.Ucitaj();
         Prikaz = new SesijeVm(sesije, NijeIgra);
     }
 
