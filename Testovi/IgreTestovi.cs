@@ -460,4 +460,36 @@ public static class IgreTestovi
         Proveri.Da(vm.PoNedeljama, "prekidač na nedelje");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// The frame-event session stopped from outside (30. 11. 2026: a test run stopped the service's, and no game
+    /// was seen until a restart) is started again by itself. Needs the right to start ETW sessions (administrator
+    /// or "Performance Log Users"); without it the test only checks that tests use their own session name.
+    /// </summary>
+    public static async Task KadroviPonovo()
+    {
+        Proveri.Da(MeracKadrova.ImeSesije.StartsWith("BronxSoftTakt-kadrovi-test-", StringComparison.Ordinal),
+            $"testovi imaju svoje ime sesije (bilo: {MeracKadrova.ImeSesije})");
+
+        using var merac = new MeracKadrova();
+        merac.Pokreni();
+        if (merac.Greska is not null)
+        {
+            Console.WriteLine("      (bez prava na ETW sesije: ponovno pokretanje nije probano)");
+            return;
+        }
+
+        using (var tudja = Microsoft.Diagnostics.Tracing.Session.TraceEventSession.GetActiveSession(MeracKadrova.ImeSesije))
+            tudja?.Stop();
+
+        var rok = DateTime.UtcNow.AddSeconds(20);
+        while (merac.Ponovo == 0 && DateTime.UtcNow < rok)
+        {
+            merac.Stanje();
+            await Task.Delay(250);
+        }
+        Proveri.Jednako(1, merac.Ponovo, "sesija se sama pokrenula ponovo");
+        Proveri.Da(Microsoft.Diagnostics.Tracing.Session.TraceEventSession.GetActiveSessionNames().Contains(MeracKadrova.ImeSesije),
+            "i Windows je opet ima");
+    }
 }

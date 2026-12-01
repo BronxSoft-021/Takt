@@ -72,6 +72,7 @@ public static class Spisak
         ("usluga: sluša čuvanje i brisanje istorije", BezbednostTestovi.UslugaSlusaPodesavanja),
         ("prozor: samo jedan Takt, drugi otvara prvog", BezbednostTestovi.JedanTakt),
         ("igre: FPS, najduži kadar, 1% low i zastoji", IgreTestovi.Kadrovi),
+        ("igre: merenje kadrova se vraća kad ga neko ugasi", IgreTestovi.KadroviPonovo),
         ("igre: maksimizovan prozor nije ceo ekran", IgreTestovi.Pokrivanje),
         ("scena: sama se pali kad igra počne, Esc se poštuje", PrikazTestovi.ScenaSama),
         ("igre: 1% low sesije iz najgorih 1 % sekundi", IgreTestovi.Low1Sesije),

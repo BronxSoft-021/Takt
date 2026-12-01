@@ -20,6 +20,11 @@ public static class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("alfa", "1. 12. 2026.",
+        [],
+        [
+            "Ispravka: igre se opet prepoznaju. Windowsovo merenje kadrova je moglo da se ugasi spolja (ugasila ga je proba programa), a usluga to nije primećivala, pa od tada nije videla nijednu igru. Sada ga sama ponovo pokrene za nekoliko sekundi.",
+        ]),
         new("alfa", "30. 11. 2026.",
         [
             "**Kriva sesije**: u Sesijama, iznad tabele, grafikon izabrane sesije kroz vreme - FPS i 1% low, temperatura grafičke, zastoji kao crtice pri dnu i crvena traka gde je VRAM bio pun. Pod mišem su vrednosti tog trenutka, a izveštaj kaže i kada je bilo najviše zastoja. Snima se od ove verzije.",

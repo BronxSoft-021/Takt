@@ -1,3 +1,9 @@
+BronxSoft Takt 0.51.108 alfa
+1. 12. 2026.
+
+DORADE
+- Ispravka: igre se opet prepoznaju. Merenje kadrova ugaseno spolja usluga sada sama ponovo pokrene.
+
 BronxSoft Takt 0.51.107 alfa
 30. 11. 2026.
 

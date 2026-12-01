@@ -18,12 +18,26 @@ public sealed class MeracKadrova : IDisposable
     /// <summary>Microsoft-Windows-D3D9; event 1 = Present start (older games and emulators).</summary>
     public static readonly Guid D3d9 = new("783ACA0A-790E-4D7F-8451-AA850511C6B9");
 
-    private const string ImeSesije = "BronxSoftTakt-kadrovi";
+    /// <summary>
+    /// The session's name. Tests get their own (TAKT_KADROVI): on 30. 11. 2026 a test run took the service's session
+    /// by its name and stopped it on exit - the user is in "Performance Log Users", so even an unelevated test may -
+    /// and the service counted no frame, and saw no game, until it was restarted.
+    /// </summary>
+    public static string ImeSesije => Environment.GetEnvironmentVariable("TAKT_KADROVI") is { Length: > 0 } ime
+        ? ime : "BronxSoftTakt-kadrovi";
+
+    /// <summary>How often the session is checked to still exist (someone may stop it from outside).</summary>
+    public static readonly TimeSpan Provera = TimeSpan.FromSeconds(30);
 
     private readonly object _brava = new();
     private readonly Dictionary<int, Proces> _procesi = [];
     private TraceEventSession? _sesija;
     private Thread? _nit;
+    private volatile bool _gasi;
+    private DateTime _provereno = DateTime.UtcNow;
+
+    /// <summary>How many times the session had to be started again (for a test and the log).</summary>
+    public int Ponovo { get; private set; }
 
     /// <summary>Why measuring does not run (no administrator, Windows refused), or null.</summary>
     public string? Greska { get; private set; }
@@ -39,20 +53,8 @@ public sealed class MeracKadrova : IDisposable
     {
         try
         {
-            // A session left over from a crashed run keeps the name: close it first.
-            try { TraceEventSession.GetActiveSession(ImeSesije)?.Dispose(); } catch { }
-
-            _sesija = new TraceEventSession(ImeSesije) { StopOnDispose = true };
-            _sesija.EnableProvider(Dxgi, TraceEventLevel.Informational, ulong.MaxValue);
-            _sesija.EnableProvider(D3d9, TraceEventLevel.Informational, ulong.MaxValue);
-            _sesija.Source.AllEvents += NaDogadjaj;
-
-            _nit = new Thread(() =>
-            {
-                try { _sesija.Source.Process(); }
-                catch (Exception ex) { Dnevnik.Greska("Kadrovi: čitanje događaja", ex); }
-            })
-            { IsBackground = true, Name = "Takt kadrovi" };
+            _sesija = NovaSesija();
+            _nit = new Thread(Citaj) { IsBackground = true, Name = "Takt kadrovi" };
             _nit.Start();
             Dnevnik.Upisi("Kadrovi: merenje FPS-a radi (ETW, DXGI i D3D9).");
         }
@@ -62,6 +64,77 @@ public sealed class MeracKadrova : IDisposable
             Dnevnik.Greska("Kadrovi: pokretanje", ex);
             _sesija?.Dispose();
             _sesija = null;
+        }
+    }
+
+    private TraceEventSession NovaSesija()
+    {
+        // A session left over from a crashed run keeps the name: close it first.
+        try { TraceEventSession.GetActiveSession(ImeSesije)?.Dispose(); } catch { }
+
+        var sesija = new TraceEventSession(ImeSesije) { StopOnDispose = true };
+        sesija.EnableProvider(Dxgi, TraceEventLevel.Informational, ulong.MaxValue);
+        sesija.EnableProvider(D3d9, TraceEventLevel.Informational, ulong.MaxValue);
+        sesija.Source.AllEvents += NaDogadjaj;
+        return sesija;
+    }
+
+    /// <summary>
+    /// Reads the events until the program closes. When the session ends without being asked to - another
+    /// program stopped it, or took its name - it is started again: before 30. 11. 2026 the thread simply ended,
+    /// and from then on no game was ever seen.
+    /// </summary>
+    private void Citaj()
+    {
+        while (!_gasi)
+        {
+            var sesija = _sesija;
+            try
+            {
+                sesija?.Source.Process();
+            }
+            catch (Exception ex)
+            {
+                Dnevnik.Greska("Kadrovi: čitanje događaja", ex);
+            }
+
+            if (_gasi) break;
+            Dnevnik.Upisi("Kadrovi: Windowsova sesija događaja je prekinuta spolja; pokrećem je ponovo.");
+            try { sesija?.Dispose(); } catch { }
+
+            for (int i = 0; i < 10 && !_gasi; i++) Thread.Sleep(500);
+            if (_gasi) break;
+            try
+            {
+                _sesija = NovaSesija();
+                Ponovo++;
+                Dnevnik.Upisi("Kadrovi: merenje FPS-a ponovo radi.");
+            }
+            catch (Exception ex)
+            {
+                _sesija = null;
+                Dnevnik.Greska("Kadrovi: ponovno pokretanje", ex);
+                for (int i = 0; i < 60 && !_gasi; i++) Thread.Sleep(500);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Every <see cref="Provera"/>: is the session still in Windows' list? Stopped from outside, it sometimes
+    /// leaves the reading thread waiting; stopping the reading lets <see cref="Citaj"/> start it again.
+    /// </summary>
+    private void ProveriSesiju()
+    {
+        if (_sesija is not { } sesija || DateTime.UtcNow - _provereno < Provera) return;
+        _provereno = DateTime.UtcNow;
+        try
+        {
+            if (!TraceEventSession.GetActiveSessionNames().Contains(ImeSesije))
+                sesija.Source.StopProcessing();
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Kadrovi: provera sesije", ex);
         }
     }
 
@@ -119,6 +192,7 @@ public sealed class MeracKadrova : IDisposable
     /// </summary>
     public List<Protokol.Igra> Stanje(double? sada = null)
     {
+        ProveriSesiju();
         var rezultat = new List<Protokol.Igra>();
         lock (_brava)
         {
@@ -212,6 +286,7 @@ public sealed class MeracKadrova : IDisposable
 
     public void Dispose()
     {
+        _gasi = true;
         try
         {
             _sesija?.Dispose();
