@@ -23,6 +23,16 @@ public static class Izmene
         new("alfa", "1. 12. 2026.",
         [],
         [
+            "Ispravka: usluga i pomoćnik (dugme „Uključi potpuni nadzor“) više ne gase jedno drugom merenje kadrova. Kad bi oba radila u isto vreme, otimali su se oko njega na svakih nekoliko sekundi, pa FPS i igre nisu bili pouzdani.",
+        ]),
+        new("alfa", "1. 12. 2026.",
+        [],
+        [
+            "Dnevnik grešaka (greske.log) sada beleži kad je Takt pokrenut i zašto se ugasio („Izlaz“ iz trake, X, gašenje Windowsa, pad). Ako ga nešto ugasi bez traga, pri sledećem pokretanju piše da prethodni put nije uredno ugašen i otprilike kada je nestao.",
+        ]),
+        new("alfa", "1. 12. 2026.",
+        [],
+        [
             "Ispravka: igre se opet prepoznaju. Windowsovo merenje kadrova je moglo da se ugasi spolja (ugasila ga je proba programa), a usluga to nije primećivala, pa od tada nije videla nijednu igru. Sada ga sama ponovo pokrene za nekoliko sekundi.",
         ]),
         new("alfa", "30. 11. 2026.",

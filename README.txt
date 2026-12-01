@@ -1,3 +1,15 @@
+BronxSoft Takt 0.51.110 alfa
+1. 12. 2026.
+
+DORADE
+- Usluga i pomocnik vise ne gase jedno drugom merenje kadrova (svako ima svoju ETW sesiju).
+
+BronxSoft Takt 0.51.109 alfa
+1. 12. 2026.
+
+DORADE
+- greske.log belezi pokretanje i razlog gasenja; nestanak bez traga se javi pri sledecem pokretanju.
+
 BronxSoft Takt 0.51.108 alfa
 1. 12. 2026.
 

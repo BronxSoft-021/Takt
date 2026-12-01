@@ -17,6 +17,9 @@ public partial class App : Application
     private bool _testniRad;
     private bool _probno;
 
+    /// <summary>The start and the exit of this run go to the log (not for tests, pictures or the helper).</summary>
+    private bool _pratiZivot;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // Before anything is drawn or written: the language the user chose, and with it the numbers (52,8 or 52.8).
@@ -29,7 +32,20 @@ public partial class App : Application
             Dnevnik.Greska("Greška u prozoru", a.Exception);
             a.Handled = true;
         };
-        AppDomain.CurrentDomain.UnhandledException += (_, a) => Dnevnik.Greska("Neobrađena greška", a.ExceptionObject as Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, a) =>
+        {
+            Dnevnik.Greska("Neobrađena greška", a.ExceptionObject as Exception);
+            if (!_pratiZivot || !a.IsTerminating) return;
+            ZivotPrograma.Razlog("pad programa: " + (a.ExceptionObject as Exception)?.GetType().Name);
+            ZivotPrograma.Kraj(-1);
+        };
+        // An exit that skips OnExit (Environment.Exit from a library) still says so.
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            if (!_pratiZivot) return;
+            ZivotPrograma.Razlog("proces je završen mimo uobičajenog gašenja");
+            ZivotPrograma.Kraj(Environment.ExitCode);
+        };
         TaskScheduler.UnobservedTaskException += (_, a) =>
         {
             Dnevnik.Greska("Zadatak", a.Exception);
@@ -72,6 +88,11 @@ public partial class App : Application
                 return;
             }
             _primerak.Slusaj(() => Dispatcher.BeginInvoke(new Action(OtvoriProzor)));
+
+            _pratiZivot = true;
+            ZivotPrograma.Pocni(uTraci ? "sa Windowsom, u traci" : "sa prozorom");
+            SessionEnding += (_, a) => ZivotPrograma.Razlog(a.ReasonSessionEnding == ReasonSessionEnding.Shutdown
+                ? "Windows se gasi ili restartuje" : "odjava korisnika");
         }
 
         NapraviTraku();
@@ -143,6 +164,7 @@ public partial class App : Application
             });
             _traka.Izlaz += () => Dispatcher.Invoke(() =>
             {
+                ZivotPrograma.Razlog("„Izlaz“ iz menija ikonice pored sata");
                 _izlazim = true;
                 Shutdown();
             });
@@ -188,10 +210,14 @@ public partial class App : Application
         {
             a.Cancel = true;
             _prozor.Hide();
+            Dnevnik.Upisi("Prozor: X - sakriven u traku, program radi dalje.");
             PrviPutUTraci();
             return;
         }
 
+        ZivotPrograma.Razlog(_traka is null
+            ? "X na prozoru (ikonica u traci nije napravljena)"
+            : "X na prozoru (u Podešavanjima je isključeno „Zatvori u traku umesto gašenja“)");
         _izlazim = true;
     }
 
@@ -239,6 +265,7 @@ public partial class App : Application
         _vm?.Dispose();
         _primerak?.Dispose();
         _primerak = null;
+        if (_pratiZivot) ZivotPrograma.Kraj(e.ApplicationExitCode);
         base.OnExit(e);
     }
 }

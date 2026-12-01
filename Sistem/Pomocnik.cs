@@ -67,7 +67,7 @@ public static class Pomocnik
             using var izvor = new SlozeniIzvor(new LhmIzvor(), new RamIzvor());
 
             // Frames per second too: the helper is elevated, like the service.
-            using var kadrovi = new MeracKadrova();
+            using var kadrovi = new MeracKadrova("pomocnik");
             kadrovi.Pokreni();
 
             pisac.WriteLine(Protokol.Spisak(izvor.Senzori));

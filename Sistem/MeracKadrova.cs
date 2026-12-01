@@ -26,6 +26,16 @@ public sealed class MeracKadrova : IDisposable
     public static string ImeSesije => Environment.GetEnvironmentVariable("TAKT_KADROVI") is { Length: > 0 } ime
         ? ime : "BronxSoftTakt-kadrovi";
 
+    /// <summary>
+    /// This counter's own session: the service's is <see cref="ImeSesije"/>, the helper and an elevated window add
+    /// their role. On 1. 12. 2026 a helper started while the service was being reinstalled kept running beside it,
+    /// both under one name - each start closed the other's session, every five seconds.
+    /// </summary>
+    public string NazivSesije { get; }
+
+    /// <param name="uloga">Null for the service; "pomocnik" or "prozor" otherwise.</param>
+    public MeracKadrova(string? uloga = null) => NazivSesije = uloga is null ? ImeSesije : $"{ImeSesije}-{uloga}";
+
     /// <summary>How often the session is checked to still exist (someone may stop it from outside).</summary>
     public static readonly TimeSpan Provera = TimeSpan.FromSeconds(30);
 
@@ -70,9 +80,9 @@ public sealed class MeracKadrova : IDisposable
     private TraceEventSession NovaSesija()
     {
         // A session left over from a crashed run keeps the name: close it first.
-        try { TraceEventSession.GetActiveSession(ImeSesije)?.Dispose(); } catch { }
+        try { TraceEventSession.GetActiveSession(NazivSesije)?.Dispose(); } catch { }
 
-        var sesija = new TraceEventSession(ImeSesije) { StopOnDispose = true };
+        var sesija = new TraceEventSession(NazivSesije) { StopOnDispose = true };
         sesija.EnableProvider(Dxgi, TraceEventLevel.Informational, ulong.MaxValue);
         sesija.EnableProvider(D3d9, TraceEventLevel.Informational, ulong.MaxValue);
         sesija.Source.AllEvents += NaDogadjaj;
@@ -129,7 +139,7 @@ public sealed class MeracKadrova : IDisposable
         _provereno = DateTime.UtcNow;
         try
         {
-            if (!TraceEventSession.GetActiveSessionNames().Contains(ImeSesije))
+            if (!TraceEventSession.GetActiveSessionNames().Contains(NazivSesije))
                 sesija.Source.StopProcessing();
         }
         catch (Exception ex)

@@ -470,6 +470,11 @@ public static class IgreTestovi
     {
         Proveri.Da(MeracKadrova.ImeSesije.StartsWith("BronxSoftTakt-kadrovi-test-", StringComparison.Ordinal),
             $"testovi imaju svoje ime sesije (bilo: {MeracKadrova.ImeSesije})");
+        Proveri.Da(new MeracKadrova("pomocnik").NazivSesije != new MeracKadrova().NazivSesije && new MeracKadrova("prozor").NazivSesije != new MeracKadrova("pomocnik").NazivSesije,
+            "usluga, pomoćnik i prozor imaju svaki svoju sesiju");
+
+        // Two counters at once (the service and a helper) must not stop each other.
+        using var pomocnik = new MeracKadrova("pomocnik");
 
         using var merac = new MeracKadrova();
         merac.Pokreni();
@@ -489,7 +494,43 @@ public static class IgreTestovi
             await Task.Delay(250);
         }
         Proveri.Jednako(1, merac.Ponovo, "sesija se sama pokrenula ponovo");
+        pomocnik.Pokreni();
+        await Task.Delay(1500);
+        merac.Stanje();
+        pomocnik.Stanje();
+        Proveri.Jednako(1, merac.Ponovo, "pomoćnik ne gasi sesiju usluge");
+        Proveri.Jednako(0, pomocnik.Ponovo, "ni usluga pomoćnikovu");
         Proveri.Da(Microsoft.Diagnostics.Tracing.Session.TraceEventSession.GetActiveSessionNames().Contains(MeracKadrova.ImeSesije),
             "i Windows je opet ima");
+    }
+
+    /// <summary>
+    /// The start and the exit of the program in the log (1. 12. 2026): the reason of a clean exit, and a run that
+    /// vanished without a word reported at the next start.
+    /// </summary>
+    public static Task ZivotPrograma()
+    {
+        var fajl = Spisak.NoviFajl("radi.txt");
+        Sistem.ZivotPrograma.Fajl = fajl;
+        var log = Putanje.Greske;
+
+        Sistem.ZivotPrograma.Pocni("sa prozorom");
+        Proveri.Da(File.Exists(fajl), "dok radi, postoji znak života");
+        Proveri.Da(File.ReadAllText(log).Contains("Prozor: pokrenut"), "početak je u dnevniku");
+
+        // Killed from outside: no Kraj. The next start says so.
+        var poruka = Sistem.ZivotPrograma.PrethodniNijeUredan();
+        Proveri.Da(poruka is not null && poruka.Contains("nije uredno ugašen"), $"nestanak bez zapisa (bilo: „{poruka}“)");
+
+        Sistem.ZivotPrograma.Pocni("sa Windowsom, u traci");
+        Sistem.ZivotPrograma.Razlog("„Izlaz“ iz menija ikonice pored sata");
+        Sistem.ZivotPrograma.Razlog("proces je završen mimo uobičajenog gašenja");
+        Sistem.ZivotPrograma.Kraj(0);
+        Sistem.ZivotPrograma.Kraj(0);
+        var linije = File.ReadAllLines(log).Where(l => l.Contains("Prozor: ugašen")).ToList();
+        Proveri.Jednako(1, linije.Count, "kraj se upisuje jednom");
+        Proveri.Da(linije[0].Contains("„Izlaz“ iz menija"), $"prvi razlog ostaje (bilo: „{linije[0]}“)");
+        Proveri.Da(!File.Exists(fajl) && Sistem.ZivotPrograma.PrethodniNijeUredan() is null, "uredan kraj briše znak života");
+        return Task.CompletedTask;
     }
 }

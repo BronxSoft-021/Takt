@@ -531,7 +531,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     {
         if (_kadrovi is not null) return;
 
-        _kadrovi = new MeracKadrova();
+        _kadrovi = new MeracKadrova("prozor");
         _kadrovi.Pokreni();
         if (_kadrovi.Greska is { } greska)
             _dispatcher.BeginInvoke(new Action(() => Upozorenje = greska));
