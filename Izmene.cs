@@ -20,6 +20,11 @@ public static class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("alfa", "2. 12. 2026.",
+        [],
+        [
+            "Ispravka: „Na početku igre u pozadini“ više ne prikazuje nemoguće količine VRAM-a (Viber „72,2 GB“ na kartici od 8 GB). Windowsov brojač ponekad pogreši, pa se vrednost veća od memorije cele kartice ne prikazuje.",
+        ]),
         new("alfa", "1. 12. 2026.",
         [],
         [

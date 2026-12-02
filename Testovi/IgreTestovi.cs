@@ -426,6 +426,12 @@ public static class IgreTestovi
             "bez dwm-a, igre i sitnih; najteži prvi");
         Proveri.Jednako("Edge 922 MB VRAM, 4 % GPU · Viber 1,0 GB VRAM · Docker Desktop 8 % CPU", Sistem.PozadinaIgre.Opis(programi), "opis");
         Proveri.Jednako(6016, Sistem.PozadinaIgre.PidIzInstance("pid_6016_luid_0x00000000_0x0001432f_phys_0"), "pid iz imena brojača");
+
+        // 2. 12. 2026: Viber "72,2 GB" on an 8 GB card. More than the whole card is not believed.
+        var nemoguce = Sistem.PozadinaIgre.Izaberi(new Dictionary<string, double> { ["Viber"] = 73_933, ["AMDRSServ"] = 1300 },
+            new Dictionary<string, double>(), new Dictionary<string, double>(), null, 8176);
+        Proveri.Jednako("AMD Software 1,3 GB VRAM", Sistem.PozadinaIgre.Opis(nemoguce), "VRAM veći od kartice se ne prikazuje");
+        Proveri.Da(Sistem.PozadinaIgre.KarticaMb() is null or > 0, "memorija kartice iz registra (ili ništa)");
         Proveri.Jednako(null, Sistem.PozadinaIgre.PidIzInstance("_Total"), "ukupno nije program");
         return Task.CompletedTask;
     }

@@ -45,7 +45,7 @@ public static class PozadinaIgre
             foreach (var (pid, posle) in cpuPosle)
                 if (cpuPre.TryGetValue(pid, out var pre)) cpu[pid] = (posle - pre).TotalSeconds / sekundi * 100;
 
-            return Izaberi(PoImenu(vram), PoImenu(gpu), PoImenu(cpu), igraPid is { } p ? ImeProcesa(p) : null);
+            return Izaberi(PoImenu(vram), PoImenu(gpu), PoImenu(cpu), igraPid is { } p ? ImeProcesa(p) : null, KarticaMb());
         }
         catch (Exception ex)
         {
@@ -58,13 +58,26 @@ public static class PozadinaIgre
     /// Sums by program name (Edge and Chrome are dozens of processes) and keeps what is over the thresholds,
     /// without Windows' own programs and the game. Public for a test.
     /// </summary>
+    /// <param name="karticaMb">
+    /// The graphics card's own memory. Windows' counter sometimes reports what no card has - Viber "72,2 GB" on an
+    /// 8 GB RX 6600 (2. 12. 2026), the desktop's dwm 14 GB - so a program over the whole card is not believed:
+    /// its VRAM is left out (it still counts for the GPU and the processor).
+    /// </param>
     public static IReadOnlyList<UPozadini> Izaberi(IReadOnlyDictionary<string, double> vramMb, IReadOnlyDictionary<string, double> gpu,
-        IReadOnlyDictionary<string, double> cpu, string? igra)
+        IReadOnlyDictionary<string, double> cpu, string? igra, double? karticaMb = null)
     {
+        double Vram(string ime)
+        {
+            double mb = vramMb.GetValueOrDefault(ime);
+            if (karticaMb is not { } kartica || mb <= kartica) return mb;
+            Dnevnik.Upisi($"Pozadina igre: {ime} prema Windowsu drži {mb:0} MB VRAM-a, a kartica ima {kartica:0} MB - ne prikazujem.");
+            return 0;
+        }
+
         return vramMb.Keys.Concat(gpu.Keys).Concat(cpu.Keys)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(ime => !Sistemski.Contains(ime) && !ime.Equals(igra, StringComparison.OrdinalIgnoreCase))
-            .Select(ime => new UPozadini(ime, vramMb.GetValueOrDefault(ime), gpu.GetValueOrDefault(ime), cpu.GetValueOrDefault(ime)))
+            .Select(ime => new UPozadini(ime, Vram(ime), gpu.GetValueOrDefault(ime), cpu.GetValueOrDefault(ime)))
             .Where(p => p.VramMb >= PragVramMb || p.GpuProcenat >= PragGpu || p.CpuProcenat >= PragCpu)
             .OrderByDescending(p => p.VramMb + p.GpuProcenat * 50 + p.CpuProcenat * 30)
             .Take(4)
@@ -96,6 +109,51 @@ public static class PozadinaIgre
         "amdrsserv" or "amdrssrcext" or "radeonsoftware" => "AMD Software",
         _ => ime,
     };
+
+    /// <summary>
+    /// The largest graphics card's own memory in MB, from the display drivers' registry key (what Windows' "Dedicated
+    /// GPU memory" says), or null when no driver wrote it.
+    /// </summary>
+    public static double? KarticaMb()
+    {
+        try
+        {
+            using var klasa = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+                @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+            if (klasa is null) return null;
+
+            double? najvise = null;
+            foreach (var ime in klasa.GetSubKeyNames())
+            {
+                try
+                {
+                    using var kljuc = klasa.OpenSubKey(ime);
+                    double? mb = kljuc?.GetValue("HardwareInformation.qwMemorySize") switch
+                    {
+                        long q when q > 0 => q / 1048576.0,
+                        byte[] b when b.Length >= 8 => BitConverter.ToInt64(b, 0) / 1048576.0,
+                        _ => kljuc?.GetValue("HardwareInformation.MemorySize") switch
+                        {
+                            int d when d > 0 => (uint)d / 1048576.0,
+                            byte[] b when b.Length >= 4 => BitConverter.ToUInt32(b, 0) / 1048576.0,
+                            _ => null,
+                        },
+                    };
+                    if (mb is > 0 && (najvise is null || mb > najvise)) najvise = mb;
+                }
+                catch
+                {
+                    // A key we may not read ("Properties") is not a card.
+                }
+            }
+            return najvise;
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Memorija grafičke karte", ex);
+            return null;
+        }
+    }
 
     public static string Megabajta(double mb) => mb >= 1000
         ? (mb / 1024).ToString("0.0", Format.Kultura) + " GB"

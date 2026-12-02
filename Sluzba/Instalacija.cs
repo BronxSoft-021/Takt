@@ -186,6 +186,11 @@ public static class Instalacija
                     Console.WriteLine("Zatvaram instalirani Takt da bi se zamenio novim.");
                     proces.Kill();
                     proces.WaitForExit(5000);
+
+                    // The window cannot say why it stopped when it is killed: the installer says it for it, and takes
+                    // away its heartbeat, or the next start reports "not shut down cleanly" after every update.
+                    Dnevnik.Upisi($"Prozor: ugašen - instalacija nove verzije (proces {proces.Id}).");
+                    try { File.Delete(Path.Combine(Putanje.Podaci, "radi.txt")); } catch { }
                 }
                 catch (Exception ex)
                 {

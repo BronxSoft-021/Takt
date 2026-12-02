@@ -1,3 +1,9 @@
+BronxSoft Takt 0.51.112 alfa
+2. 12. 2026.
+
+DORADE
+- Ispravka: pozadina igre ne prikazuje VRAM veci od memorije cele kartice (Windowsov brojac zna da pogresi).
+
 BronxSoft Takt 0.51.111 alfa
 1. 12. 2026.
 
