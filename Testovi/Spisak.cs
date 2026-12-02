@@ -78,6 +78,7 @@ public static class Spisak
         ("scena: uvećan prozor iz trake se prikazuje bez greške", IgreTestovi.SkrivenUvecan),
         ("prozor: FPS radi / ne radi u donjoj traci", IgreTestovi.FpsStanje),
         ("prevod: imena se porede na oba jezika", IgreTestovi.PoredjenjeImenaNaEngleskom),
+        ("prevod: istorija izmena na engleskom, podebljano bez zvezdica", IgreTestovi.IstorijaNaEngleskom),
         ("igre: maksimizovan prozor nije ceo ekran", IgreTestovi.Pokrivanje),
         ("scena: sama se pali kad igra počne, Esc se poštuje", PrikazTestovi.ScenaSama),
         ("igre: 1% low sesije iz najgorih 1 % sekundi", IgreTestovi.Low1Sesije),

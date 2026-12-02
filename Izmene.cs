@@ -9,6 +9,23 @@ public sealed record Unos(string Faza, string Datum, string[] Nove, string[] Dor
     public IEnumerable<string> Izmene => Nove.Concat(Dorade);
 
     public string Oznaka => Faza.Length == 0 ? Broj : $"{Broj} {Faza}";
+
+    /// <summary>Place in <see cref="Izmene.Spisak"/> (0 = newest); the English items are found by it.</summary>
+    public int Redni { get; internal set; }
+
+    /// <summary>The new things in the program's language (English from Izmene.en.cs).</summary>
+    public IReadOnlyList<string> NovePrikaz => Takt.Tekst.JeEngleski && Takt.Izmene.Engleski(Redni) is { } en ? en.Nove : Nove;
+
+    public IReadOnlyList<string> DoradePrikaz => Takt.Tekst.JeEngleski && Takt.Izmene.Engleski(Redni) is { } en ? en.Dorade : Dorade;
+
+    /// <summary>"2. 12. 2026." in Serbian, "2 Dec 2026" in English.</summary>
+    public string DatumPrikaz => Takt.Tekst.JeEngleski ? DatumNaEngleskom(Datum) : Datum;
+
+    public static string DatumNaEngleskom(string datum) =>
+        DateTime.TryParseExact(datum.Replace(" ", ""), "d.M.yyyy.", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var d)
+            ? d.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)
+            : datum;
 }
 
 /// <summary>
@@ -16,10 +33,18 @@ public sealed record Unos(string Faza, string Datum, string[] Nove, string[] Dor
 /// since the start, Z every polish or fix, and neither ever goes back to zero. A test checks that the first
 /// entry matches &lt;Version&gt; in Takt.csproj.
 /// </summary>
-public static class Izmene
+public static partial class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("alfa", "2. 12. 2026.",
+        [
+            "**„Šta je novo“ na klik na verziju** dole desno: istorija se otvara preko prozora i zatvara sa ×, Esc ili klikom pored nje. U Podešavanjima je umesto cele istorije veza „Šta je novo →“.",
+        ],
+        [
+            "Istorija izmena je i na engleskom kad je izabran engleski, sa datumima na engleski način.",
+            "Oznaka verzije je prava pilula, a ne razvučen krug, a naglašene reči su podebljane umesto da se vide zvezdice.",
+        ]),
         new("alfa", "2. 12. 2026.",
         [
             "**Izbor ekrana** (Podešavanja, „Prozor i traka“, vidi se samo uz dva ekrana ili više): prozor se otvara gde je bio poslednji put, na glavnom ili na izabranom ekranu, a Scena na drugom ekranu od prozora, na istom ili na izabranom. Ekran koji više nije priključen se preskače.",
@@ -400,6 +425,7 @@ public static class Izmene
             novih += unosi[i].Nove.Length;
             dorada += unosi[i].Dorade.Length;
             unosi[i].Broj = $"0.{novih}.{dorada}";
+            unosi[i].Redni = i;
         }
         return unosi;
     }

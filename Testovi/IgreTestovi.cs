@@ -626,4 +626,39 @@ public static class IgreTestovi
         Proveri.Jednako("jezgro 6", KanalVm.ImeJezgra("Opterećenje jezgra 6"), "i dalje na srpskom");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// "What is new" in English (2. 12. 2026): every entry of the history has its English items, as many as the
+    /// Serbian ones, so a new version cannot go out in Serbian only. And the **bold** marks are drawn, not shown.
+    /// </summary>
+    public static Task IstorijaNaEngleskom()
+    {
+        var en = Izmene.SviEngleski;
+        Proveri.Jednako(Izmene.Spisak.Length, en.Count, "svaki unos istorije ima engleski");
+        for (int i = 0; i < Izmene.Spisak.Length && i < en.Count; i++)
+        {
+            var u = Izmene.Spisak[i];
+            Proveri.Jednako(u.Nove.Length, en[i].Nove.Length, $"{u.Oznaka}: broj novih stvari na engleskom");
+            Proveri.Jednako(u.Dorade.Length, en[i].Dorade.Length, $"{u.Oznaka}: broj dorada na engleskom");
+        }
+
+        try
+        {
+            Tekst.Postavi(Tekst.Engleski);
+            Proveri.Da(Izmene.Spisak[0].NovePrikaz.SequenceEqual(en[0].Nove), "na engleskom se prikazuje engleski");
+            Proveri.Jednako("17 Nov 2026", Izmene.Spisak[^1].DatumPrikaz, "datum na engleskom");
+        }
+        finally
+        {
+            Tekst.Postavi(Tekst.Srpski);
+            Format.PostaviKulturu();
+        }
+        Proveri.Da(Izmene.Spisak[0].NovePrikaz.SequenceEqual(Izmene.Spisak[0].Nove), "na srpskom srpski");
+
+        var delovi = Takt.Prikaz.Bogat.Delovi("**Izbor ekrana** (Podešavanja): `Testovi --meri` radi");
+        Proveri.Da(delovi.Count == 2 && delovi[0] is ("Izbor ekrana", true) && delovi[1].Deo == " (Podešavanja): Testovi --meri radi",
+            "zvezdice postaju podebljano, a obrnuti navodnici nestaju");
+        Proveri.Da(Takt.Prikaz.Bogat.Delovi("a ** b").All(d => !d.Debelo), "jedna zvezdica ne podebljava ostatak");
+        return Task.CompletedTask;
+    }
 }

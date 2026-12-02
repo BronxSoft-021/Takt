@@ -41,4 +41,10 @@ public partial class EkranPodesavanja : UserControl
         Glatko.Uspravno(strana, -e.Delta * 0.6);
         e.Handled = true;
     }
+
+    /// <summary>"Šta je novo →": the same panel the version in the status bar opens.</summary>
+    private void NaIzmene(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (System.Windows.Window.GetWindow(this)?.DataContext is Takt.Vm.ProzorVm vm) vm.IzmeneOtvorene = true;
+    }
 }

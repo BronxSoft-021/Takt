@@ -273,10 +273,48 @@
                     <TextBlock Text="·" Style="{StaticResource Natpis}" Margin="7,0" />
                     <TextBlock Text="{Binding Prava}" Style="{StaticResource Natpis}" />
                     <TextBlock Text="·" Style="{StaticResource Natpis}" Margin="7,0" />
-                    <TextBlock Text="{Binding Verzija}" Style="{StaticResource Natpis}" />
+                    <!-- The version opens "What is new" (2. 12. 2026) -->
+                    <Button Click="NaVerziju" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                            ToolTip="{prikaz:T 'Šta je novo'}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <TextBlock x:Name="Natpis" Text="{Binding Verzija}" FontSize="11"
+                                           Foreground="{StaticResource Bled}" Background="Transparent" />
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Natpis" Property="Foreground" Value="{StaticResource Akcenat}" />
+                                        <Setter TargetName="Natpis" Property="TextDecorations" Value="Underline" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
+
+        <!-- "What is new": over the window, closed by ×, Esc or a click beside it -->
+        <Grid Grid.RowSpan="3" Background="#B3080A0C" MouseLeftButtonDown="NaPozadinuIzmena"
+              Visibility="{Binding IzmeneOtvorene, Converter={StaticResource BoolUVidljivost}}">
+            <Border Background="{StaticResource Pozadina}" BorderBrush="{StaticResource LinijaJaka}" BorderThickness="1"
+                    CornerRadius="10" MaxWidth="780" Margin="48,36" HorizontalAlignment="Center"
+                    MouseLeftButtonDown="NaKarticuIzmena">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="22,16,12,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'ŠTA JE NOVO'}" FontSize="12" />
+                            <TextBlock Text="{Binding Verzija}" Style="{StaticResource Natpis}" Margin="10,0,0,0" />
+                        </StackPanel>
+                        <Button Style="{StaticResource DugmeTiho}" Content="&#x2715;" HorizontalAlignment="Right"
+                                MinHeight="26" Width="30" Padding="0" Click="NaZatvoriIzmene"
+                                ToolTip="{prikaz:T 'Zatvori (Esc)'}" />
+                    </Grid>
+                    <ScrollViewer x:Name="SvitakIzmena" VerticalScrollBarVisibility="Auto" Padding="22,4,22,8" Focusable="False">
+                        <prikaz:IstorijaIzmena DataContext="{Binding Istorijat}" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
 
         <!-- The Scene over everything, for the second screen (F11 / Esc) -->
         <prikaz:Scena Grid.RowSpan="3" Visibility="{Binding Scena, Converter={StaticResource BoolUVidljivost}}" />

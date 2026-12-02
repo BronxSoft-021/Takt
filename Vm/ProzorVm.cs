@@ -376,6 +376,16 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
     public string Verzija => Izmene.Trenutna.Oznaka;
 
+    /// <summary>"What is new", over the window; the version in the status bar opens it (2. 12. 2026).</summary>
+    public bool IzmeneOtvorene
+    {
+        get => _izmeneOtvorene;
+        set => SetProperty(ref _izmeneOtvorene, value);
+    }
+    private bool _izmeneOtvorene;
+
+    public IReadOnlyList<Unos> Istorijat => Izmene.Spisak;
+
     private string _prava = Admin.Stanje;
 
     /// <summary>

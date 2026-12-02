@@ -1,3 +1,12 @@
+BronxSoft Takt 0.54.122 alfa
+2. 12. 2026.
+
+NOVO
+- "Sta je novo" se otvara klikom na verziju dole desno (preko prozora; ×, Esc ili klik pored zatvaraju).
+
+DORADE
+- Istorija izmena i na engleskom; oznaka verzije je prava pilula, naglaseno je podebljano (bez zvezdica).
+
 BronxSoft Takt 0.53.120 alfa
 2. 12. 2026.
 

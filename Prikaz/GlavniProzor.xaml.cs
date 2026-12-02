@@ -30,6 +30,8 @@ public partial class GlavniProzor : Window
     private void NaPromenu(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ProzorVm.Scena) && Vm is { } vm) PrimeniScenu(vm.Scena);
+        // "What is new" always opens at the newest version.
+        if (e.PropertyName == nameof(ProzorVm.IzmeneOtvorene) && Vm is { IzmeneOtvorene: true }) SvitakIzmena.ScrollToTop();
     }
 
     /// <summary>The Scene on F1 or F11 (the button says F1), Esc only leaves it.</summary>
@@ -38,7 +40,8 @@ public partial class GlavniProzor : Window
         if (Vm is not { } vm) return;
         // The button says "Scene F1" and the handler listened only for F11, so the key written on the button did
         // nothing (found 19. 11. 2026). Both open it now.
-        if (e.Key is Key.F1 or Key.F11) { vm.Scena = !vm.Scena; e.Handled = true; }
+        if (e.Key == Key.Escape && vm.IzmeneOtvorene && !vm.Scena) { vm.IzmeneOtvorene = false; e.Handled = true; }
+        else if (e.Key is Key.F1 or Key.F11) { vm.Scena = !vm.Scena; e.Handled = true; }
         else if (e.Key == Key.Escape && vm.Scena) { vm.UgasiScenuRukom(); e.Handled = true; }
     }
 
@@ -148,6 +151,24 @@ public partial class GlavniProzor : Window
         Width = Math.Min(1200, okvir.Width - 100);
         Height = Math.Min(800, okvir.Height - 100);
     }
+
+    private void NaVerziju(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) vm.IzmeneOtvorene = true;
+    }
+
+    private void NaZatvoriIzmene(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) vm.IzmeneOtvorene = false;
+    }
+
+    /// <summary>A click beside the panel closes it; a click on the panel itself does not reach here.</summary>
+    private void NaPozadinuIzmena(object sender, MouseButtonEventArgs e)
+    {
+        if (Vm is { } vm) vm.IzmeneOtvorene = false;
+    }
+
+    private void NaKarticuIzmena(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
     private void NaScenu(object sender, RoutedEventArgs e)
     {

@@ -58,6 +58,12 @@ public static class Slike
                 svitak.ScrollToVerticalOffset(0);
             }
 
+            // "What is new", opened from the version in the status bar.
+            vm.IzmeneOtvorene = true;
+            await Task.Delay(400);
+            Sacuvaj(prozor, Path.Combine(folder, "Izmene.png"));
+            vm.IzmeneOtvorene = false;
+
             // The Scene, as on the second screen (the window is maximized on the screen it is on).
             vm.Scena = true;
             await Task.Delay(1200);
