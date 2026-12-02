@@ -131,24 +131,18 @@ public partial class GlavniProzor : Window
     }
 
     /// <summary>
-    /// Two screens: the Scene takes the one the window is not on, so the game keeps its own screen and the console
-    /// is watched on the other one. One screen: nothing moves - most people have one, and a window that jumps is
-    /// worse than a Scene on the same screen.
+    /// Two screens or more: the Scene goes where the settings say - by default to the one the window is not on, so
+    /// the game keeps its own screen and the console is watched on the other one. One screen: nothing moves.
     /// </summary>
     private void NaDrugiEkran()
     {
-        var ekrani = System.Windows.Forms.Screen.AllScreens;
-        if (ekrani.Length < 2) return;
-
-        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-        var sada = handle != IntPtr.Zero ? System.Windows.Forms.Screen.FromHandle(handle) : ekrani[0];
-
-        // Already on the second screen (the person put it there): leave it be. On the first: take the other one.
-        if (!sada.Primary) return;
-        var drugi = ekrani.FirstOrDefault(e => e.DeviceName != sada.DeviceName);
+        var ekrani = Takt.Sistem.ProzorPamet.SviEkrani();
+        var drugi = Takt.Sistem.ProzorPamet.EkranScene(Vm?.Podesavanja.ScenaNaEkranu,
+            Takt.Sistem.ProzorPamet.EkranProzora(this), ekrani);
         if (drugi is null) return;
 
-        var okvir = drugi.Bounds;
+        // In DIPs (the old code used the monitor's pixels, wrong at 125 %).
+        var okvir = drugi.Okvir;
         Left = okvir.Left + 50;
         Top = okvir.Top + 50;
         Width = Math.Min(1200, okvir.Width - 100);

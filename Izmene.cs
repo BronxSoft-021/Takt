@@ -22,6 +22,13 @@ public static class Izmene
     [
         new("alfa", "2. 12. 2026.",
         [
+            "**Izbor ekrana** (Podešavanja, „Prozor i traka“, vidi se samo uz dva ekrana ili više): prozor se otvara gde je bio poslednji put, na glavnom ili na izabranom ekranu, a Scena na drugom ekranu od prozora, na istom ili na izabranom. Ekran koji više nije priključen se preskače.",
+        ],
+        [
+            "Ispravka: prozor uvećan na drugom ekranu otvarao se sledeći put na glavnom. Takt sada pamti i ekran, ne samo mesto prozora.",
+        ]),
+        new("alfa", "2. 12. 2026.",
+        [
             "**„FPS: radi“ u donjoj traci**: Takt stalno pokazuje da li dobija kadrove od Windowsa („FPS: radi“, „FPS: merenje ne radi“, „FPS: kadrovi ne stižu“…, crveno kad nešto ne valja, objašnjenje pod mišem). Ako kadrovi ne stižu duže od minuta dok nešto radi preko celog ekrana, javi se i iz trake. Do sada se kvar videla samo kao „igra nije prepoznata“.",
         ],
         [

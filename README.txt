@@ -1,3 +1,12 @@
+BronxSoft Takt 0.53.119 alfa
+2. 12. 2026.
+
+NOVO
+- Izbor ekrana u Podesavanjima (uz dva ekrana ili vise): gde se otvara prozor i gde Scena.
+
+DORADE
+- Ispravka: prozor uvecan na drugom ekranu otvarao se sledeci put na glavnom; Takt sada pamti i ekran.
+
 BronxSoft Takt 0.52.118 alfa
 2. 12. 2026.
 

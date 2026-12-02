@@ -50,6 +50,19 @@ public sealed class Podesavanja
     /// <summary>"Normal" or "Maximized"; a window is never restored minimized.</summary>
     public string ProzorStanje { get; set; } = "Normal";
 
+    /// <summary>
+    /// The monitor the window was on when it was last saved ("\\.\DISPLAY2"). Needed apart from the rectangle: a
+    /// window maximized on the second monitor (dragged to its top edge, Win+Shift+→) keeps the restored rectangle of
+    /// the first one, and was maximized back on the main monitor at the next start (2. 12. 2026).
+    /// </summary>
+    public string ProzorEkran { get; set; } = "";
+
+    /// <summary>Where the window opens: "" = where it was last time, "glavni" = the main monitor, or a monitor's name.</summary>
+    public string ProzorNaEkranu { get; set; } = "";
+
+    /// <summary>Where the Scene goes: "" = the other monitor than the window's, "isti" = the window's, or a monitor's name.</summary>
+    public string ScenaNaEkranu { get; set; } = "";
+
     /// <summary>X hides the program to the tray instead of closing it. Off = X really closes it.</summary>
     public bool ZatvoriUTraku { get; set; } = true;
 

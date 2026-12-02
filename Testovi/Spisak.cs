@@ -49,6 +49,7 @@ public static class Spisak
         ("cev: pravi se i pušta klijenta", CevTestovi.PraviIPusta),
         ("prozor: sačuvano mesto se koristi samo ako je na ekranu", ProzorTestovi.Sredi),
         ("prozor: mali ekran skraćuje prozor da stane", ProzorTestovi.MaliEkran),
+        ("prozor: dva ekrana - pamti se ekran, izbor za prozor i Scenu", ProzorTestovi.DvaEkrana),
         ("prozor: podešavanja iz trake se ne zatvaraju drugim klikom", ProzorTestovi.Podesavanja),
         ("prozor: podnožje kaže ko čita senzore", ProzorTestovi.Prava),
         ("prozor: FPS i kad je prozor sam povišen", ProzorTestovi.Kadrovi),

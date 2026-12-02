@@ -11,6 +11,9 @@ namespace Takt.Vm;
 /// </summary>
 public sealed record OpcijaMetra(string Vrednost, string Naziv);
 
+/// <summary>A monitor choice in the settings: the value saved ("", "glavni", "isti" or a monitor's name) and its label.</summary>
+public sealed record OpcijaEkrana(string Vrednost, string Naziv);
+
 public sealed class PodesavanjaVm : ObservableObject
 {
     private readonly Sistem.Podesavanja _podesavanja;
@@ -35,6 +38,62 @@ public sealed class PodesavanjaVm : ObservableObject
     public IgreVm? Igre { get; init; }
 
     public int[] OpcijeOsvezavanja { get; } = [1, 2, 5];
+
+    /// <summary>The monitors plugged in when the program started; a test gives its own.</summary>
+    public IReadOnlyList<ProzorPamet.Ekran> Ekrani { get; init; } = ProzorPamet.SviEkrani();
+
+    /// <summary>Two monitors or more: only then are the monitor choices shown.</summary>
+    public bool ViseEkrana => Ekrani.Count > 1;
+
+    /// <summary>"Ekran 2 - desno (2560×1440)": the number Windows gives it, where it is next to the main one, its resolution.</summary>
+    public static string NazivEkrana(ProzorPamet.Ekran ekran, IReadOnlyList<ProzorPamet.Ekran> ekrani)
+    {
+        var rezolucija = $"{ekran.SirinaPx}×{ekran.VisinaPx}";
+        if (ekran.Glavni) return Tekst.P("Ekran {0} - glavni ({1})", ekran.Broj, rezolucija);
+
+        var glavni = ekrani.FirstOrDefault(e => e.Glavni)?.Okvir ?? new System.Windows.Rect();
+        string strana = ekran.Okvir.Left >= glavni.Right ? Tekst.T("desno")
+            : ekran.Okvir.Right <= glavni.Left ? Tekst.T("levo")
+            : ekran.Okvir.Bottom <= glavni.Top ? Tekst.T("gore")
+            : ekran.Okvir.Top >= glavni.Bottom ? Tekst.T("dole") : Tekst.T("preklopljen");
+        return Tekst.P("Ekran {0} - {1} ({2})", ekran.Broj, strana, rezolucija);
+    }
+
+    public OpcijaEkrana[] OpcijeProzora => [
+        new("", Tekst.T("Gde je bio poslednji put")),
+        .. Ekrani.Select(e => new OpcijaEkrana(e.Glavni ? ProzorPamet.NaGlavnom : e.Ime, NazivEkrana(e, Ekrani)))];
+
+    public OpcijaEkrana[] OpcijeScene => [
+        new("", Tekst.T("Drugi ekran od prozora")),
+        new(ProzorPamet.IstiKaoProzor, Tekst.T("Isti ekran kao prozor")),
+        .. Ekrani.Select(e => new OpcijaEkrana(e.Ime, NazivEkrana(e, Ekrani)))];
+
+    /// <summary>Where the window opens. A monitor no longer plugged in shows as the first choice, but stays saved.</summary>
+    public OpcijaEkrana? IzabraniEkranProzora
+    {
+        get => OpcijeProzora.FirstOrDefault(o => o.Vrednost == _podesavanja.ProzorNaEkranu) ?? OpcijeProzora[0];
+        set
+        {
+            if (value is null || _podesavanja.ProzorNaEkranu == value.Vrednost) return;
+            _podesavanja.ProzorNaEkranu = value.Vrednost;
+            _podesavanja.Sacuvaj();
+            Poruka = Tekst.T("Važi sledeći put kad se prozor otvori.");
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Where the Scene goes; takes effect at the next Scene.</summary>
+    public OpcijaEkrana? IzabraniEkranScene
+    {
+        get => OpcijeScene.FirstOrDefault(o => o.Vrednost == _podesavanja.ScenaNaEkranu) ?? OpcijeScene[0];
+        set
+        {
+            if (value is null || _podesavanja.ScenaNaEkranu == value.Vrednost) return;
+            _podesavanja.ScenaNaEkranu = value.Vrednost;
+            _podesavanja.Sacuvaj();
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>
     /// Price of one kWh (taxes in) for the session report: "12" or "12,5" or "12.5". Saved at once; a number that

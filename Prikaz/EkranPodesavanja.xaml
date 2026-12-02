@@ -134,6 +134,22 @@
                     <TextBlock Text="{prikaz:T 'Ikonica pored sata vraća prozor; bez nje se sakriveni prozor ne može vratiti. Ako traka ne uspe, X gasi program.'}"
                                Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0" />
 
+                    <!-- Monitors (2. 12. 2026): shown only with two or more -->
+                    <StackPanel Visibility="{Binding ViseEkrana, Converter={StaticResource BoolUVidljivost}}">
+                        <TextBlock Text="{prikaz:T 'Prozor se otvara na:'}" Foreground="{StaticResource Mutan}"
+                                   FontSize="12" Margin="0,14,0,0" />
+                        <ListBox Style="{StaticResource Pilule}" ItemsSource="{Binding OpcijeProzora}"
+                                 SelectedItem="{Binding IzabraniEkranProzora, Mode=TwoWay}" DisplayMemberPath="Naziv"
+                                 Margin="0,8,0,0" />
+                        <TextBlock Text="{prikaz:T 'Scena se otvara na:'}" Foreground="{StaticResource Mutan}"
+                                   FontSize="12" Margin="0,12,0,0" />
+                        <ListBox Style="{StaticResource Pilule}" ItemsSource="{Binding OpcijeScene}"
+                                 SelectedItem="{Binding IzabraniEkranScene, Mode=TwoWay}" DisplayMemberPath="Naziv"
+                                 Margin="0,8,0,0" />
+                        <TextBlock Text="{prikaz:T 'Ekran koji više nije priključen se preskače: prozor se otvara gde je bio poslednji put.'}"
+                                   Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0" />
+                    </StackPanel>
+
                     <Border Height="1" Background="{StaticResource Linija}" Margin="0,18,0,16" />
 
                     <!-- Games: programs drawing now, and the user's two lists (30. 11. 2026) -->

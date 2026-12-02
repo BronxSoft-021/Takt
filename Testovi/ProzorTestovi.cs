@@ -160,4 +160,70 @@ public static class ProzorTestovi
         Proveri.Da(vm.PodesavanjaOtvorena, "i ponovo otvara");
         return Task.CompletedTask;
     }
+
+    private static readonly ProzorPamet.Ekran Prvi = new(@"\\.\DISPLAY1", true, new Rect(0, 0, 1920, 1080), new Rect(0, 0, 1920, 1032), 1920, 1080);
+    private static readonly ProzorPamet.Ekran Drugi = new(@"\\.\DISPLAY2", false, new Rect(1920, 0, 1920, 1080), new Rect(1920, 0, 1920, 1032), 1920, 1080);
+
+    /// <summary>
+    /// Two monitors (2. 12. 2026): the window maximized on the second one kept the restored rectangle of the first
+    /// (209, 32) and opened maximized on the main monitor. The monitor is remembered apart and wins; the settings can
+    /// also pin the window and the Scene to a monitor.
+    /// </summary>
+    public static Task DvaEkrana()
+    {
+        IReadOnlyList<ProzorPamet.Ekran> dva = [Prvi, Drugi];
+        var naPrvom = new Rect(209, 32, 1431, 851);
+
+        // Where it was last time: the second monitor, so the rectangle moves there, same distance from the corner.
+        var cilj = ProzorPamet.Ciljni("", Drugi.Ime, dva);
+        Proveri.Jednako(Drugi.Ime, cilj?.Ime, "pamti se ekran, ne samo pravougaonik");
+        var premesten = ProzorPamet.Smesti(naPrvom, cilj!, dva, new Size(1240, 760));
+        Proveri.Blizu(1920 + 209, premesten.X, 0.01, "prozor je prenet na drugi ekran");
+        Proveri.Blizu(32, premesten.Y, 0.01, "na istoj visini");
+
+        // Already on the monitor it aims at: left where it is.
+        var tu = ProzorPamet.Smesti(new Rect(2000, 40, 1200, 760), Drugi, dva, new Size(1240, 760));
+        Proveri.Blizu(2000, tu.X, 0.01, "prozor koji je već tu ostaje na mestu");
+
+        // Chosen: the main monitor, whatever the last place was.
+        Proveri.Jednako(Prvi.Ime, ProzorPamet.Ciljni(ProzorPamet.NaGlavnom, Drugi.Ime, dva)?.Ime, "izabran glavni ekran");
+        var nazad = ProzorPamet.Smesti(new Rect(2129, 32, 1431, 851), Prvi, dva, new Size(1240, 760));
+        Proveri.Blizu(209, nazad.X, 0.01, "sa drugog na glavni, isto mesto u uglu");
+
+        // A chosen monitor unplugged since: the last place, and on one monitor nothing is aimed at a missing one.
+        Proveri.Jednako(Prvi.Ime, ProzorPamet.Ciljni(@"\\.\DISPLAY3", Prvi.Ime, dva)?.Ime, "nepriključen ekran - poslednje mesto");
+        Proveri.Da(ProzorPamet.Ciljni("", Drugi.Ime, [Prvi]) is null, "drugi ekran isključen - pravougaonik odlučuje kao pre");
+        Proveri.Da(ProzorPamet.Ciljni("", "", dva) is null, "prvi put - Windows bira");
+
+        // Nothing saved but a monitor chosen: centred on it, inside its work area.
+        var sredina = ProzorPamet.Smesti(null, Drugi, dva, new Size(1240, 760));
+        Proveri.Blizu(1920 + (1920 - 1240) / 2.0, sredina.X, 0.01, "bez sačuvanog mesta - na sredini izabranog");
+        var preveliki = ProzorPamet.Smesti(new Rect(1920, 500, 1900, 1000), Drugi, dva, new Size(1240, 760));
+        Proveri.Da(preveliki.Bottom <= 1032 && preveliki.Height <= 1032, "donja traka ostaje iznad trake zadataka");
+
+        // The Scene: by default the other monitor; "isti" stays; a chosen one is taken unless the window is on it.
+        Proveri.Jednako(Drugi.Ime, ProzorPamet.EkranScene("", Prvi.Ime, dva)?.Ime, "Scena ide na drugi ekran");
+        Proveri.Da(ProzorPamet.EkranScene("", Drugi.Ime, dva) is null, "prozor već na drugom - ostaje");
+        Proveri.Da(ProzorPamet.EkranScene(ProzorPamet.IstiKaoProzor, Prvi.Ime, dva) is null, "isti ekran kao prozor");
+        Proveri.Jednako(Prvi.Ime, ProzorPamet.EkranScene(Prvi.Ime, Drugi.Ime, dva)?.Ime, "izabran ekran za Scenu");
+        Proveri.Da(ProzorPamet.EkranScene("", Prvi.Ime, [Prvi]) is null, "jedan ekran - ništa se ne pomera");
+
+        Proveri.Jednako("Ekran 2 - desno (1920×1080)", PodesavanjaVm.NazivEkrana(Drugi, dva), "naziv ekrana");
+        Proveri.Jednako("Ekran 1 - glavni (1920×1080)", PodesavanjaVm.NazivEkrana(Prvi, dva), "naziv glavnog");
+        var levo = Drugi with { Okvir = new Rect(-1920, 0, 1920, 1080) };
+        Proveri.Jednako("Ekran 2 - levo (1920×1080)", PodesavanjaVm.NazivEkrana(levo, [Prvi, levo]), "ekran levo");
+
+        // The settings: the choices exist only with two monitors, and a choice is saved at once.
+        var podesavanja = new Takt.Sistem.Podesavanja();
+        var vm = new PodesavanjaVm(podesavanja, () => "", _ => { }) { Ekrani = dva };
+        Proveri.Da(vm.ViseEkrana, "izbor se vidi sa dva ekrana");
+        Proveri.Jednako(3, vm.OpcijeProzora.Length, "poslednje mesto + dva ekrana");
+        vm.IzabraniEkranProzora = vm.OpcijeProzora[2];
+        Proveri.Jednako(Drugi.Ime, podesavanja.ProzorNaEkranu, "izabran drugi ekran za prozor");
+        vm.IzabraniEkranScene = vm.OpcijeScene[1];
+        Proveri.Jednako(ProzorPamet.IstiKaoProzor, podesavanja.ScenaNaEkranu, "Scena na istom ekranu");
+        Proveri.Da(!new PodesavanjaVm(new Takt.Sistem.Podesavanja(), () => "", _ => { }) { Ekrani = [Prvi] }.ViseEkrana,
+            "sa jednim ekranom izbora nema");
+        return Task.CompletedTask;
+    }
 }
