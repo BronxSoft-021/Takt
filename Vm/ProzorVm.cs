@@ -409,6 +409,93 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
     public int BrojSenzora => _nadzor?.Senzori.Count ?? 0;
 
+    // ---- "FPS radi" in the footer (2. 12. 2026) ----
+
+    private string _kadroviTekst = "";
+    private string _kadroviOpis = "";
+    private bool _kadroviLose;
+    private DateTime? _loseOd;
+    private bool _javljeno;
+
+    /// <summary>"FPS: radi", "FPS: merenje ne radi"…: whether frames arrive, so a dead counter shows at once.</summary>
+    public string KadroviTekst
+    {
+        get => _kadroviTekst;
+        private set => SetProperty(ref _kadroviTekst, value);
+    }
+
+    public string KadroviOpis
+    {
+        get => _kadroviOpis;
+        private set => SetProperty(ref _kadroviOpis, value);
+    }
+
+    public bool KadroviLose
+    {
+        get => _kadroviLose;
+        private set => SetProperty(ref _kadroviLose, value);
+    }
+
+    /// <summary>The window is on screen (set by the program): then its own drawing gives frames every second.</summary>
+    public bool ProzorVidljiv { get; set; }
+
+    /// <summary>Raised once when frames have not arrived for a minute while they should; the tray says it.</summary>
+    public event Action<string>? KadroviNeRade;
+
+    /// <summary>After this long without frames while they should come, something is wrong.</summary>
+    public const double TisinaSekundi = 20;
+
+    /// <summary>
+    /// The footer's verdict on frame counting. <paramref name="ocekuje"/>: the window is on screen or a program
+    /// covers the screen - frames must be coming then (an idle desktop may send none). Public for a test.
+    /// </summary>
+    public static (string Tekst, bool Lose, string Opis) OceniKadrove(bool probno, bool imaIzvor, bool salje,
+        Protokol.StanjeKadrova? stanje, bool ocekuje)
+    {
+        if (probno) return (Tekst.T("FPS: probni"), false, Tekst.T("Probni podaci: igra je izmišljena."));
+        if (!imaIzvor)
+            return (Tekst.T("FPS se ne meri"), false,
+                Tekst.T("Kadrove broji usluga (ili potpuni nadzor). Bez nje nema FPS-a, sesija ni Scene na početku igre."));
+        if (!salje || stanje is null)
+            return (Tekst.T("FPS: usluga ne javlja"), true,
+                Tekst.T("Usluga ne šalje stanje kadrova. Igre se možda neće prepoznati; ponovo pokreni Takt ili računar."));
+        if (!stanje.Radi)
+            return (Tekst.T("FPS: merenje ne radi"), true,
+                Tekst.T("Windowsovo merenje kadrova ne radi. Usluga pokušava da ga pokrene ponovo; dok ne uspe, igre se ne prepoznaju."));
+        if (ocekuje && stanje.PreSekundi > TisinaSekundi)
+            return (Tekst.T("FPS: kadrovi ne stižu"), true,
+                Tekst.P("Windows ne šalje nijedan kadar već {0} s, a nešto se crta na ekranu. Igre se ne prepoznaju dok kadrovi ne krenu.",
+                    stanje.PreSekundi.ToString("0")));
+        return (Tekst.T("FPS: radi"), false, Tekst.T("Usluga broji kadrove: igre se prepoznaju i snimaju."));
+    }
+
+    private void ProveriKadrove(DateTime sada)
+    {
+        var stanje = _pomocnik?.Kadrovi ?? _kadrovi?.Zdravlje();
+        bool imaIzvor = _pomocnik is not null || _kadrovi is not null;
+        bool salje = _pomocnik?.SaljeIgre ?? _kadrovi is not null;
+        bool ocekuje = ProzorVidljiv || Sistem.BiracIgre.PrednjiPrekoCelogEkrana();
+
+        var (tekst, lose, opis) = OceniKadrove(_rad.ProbniPodaci, imaIzvor, salje, stanje, ocekuje);
+        KadroviTekst = tekst;
+        KadroviOpis = opis;
+        KadroviLose = lose;
+
+        if (!lose)
+        {
+            if (_javljeno) Dnevnik.Upisi("Kadrovi: ponovo stižu.");
+            _loseOd = null;
+            _javljeno = false;
+            return;
+        }
+
+        _loseOd ??= sada;
+        if (_javljeno || sada - _loseOd < TimeSpan.FromMinutes(1)) return;
+        _javljeno = true;
+        Dnevnik.Upisi($"Kadrovi: {tekst} - {opis}");
+        KadroviNeRade?.Invoke(opis);
+    }
+
     public string BrojSenzoraTekst => BrojSenzora switch
     {
         0 => Tekst.T("nema senzora"),
@@ -810,6 +897,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         Sesija?.Uzmi(Igra, Kanali, sada);
         ProveriAutoScenu(sada);
         ProveriDiskIgre(sada);
+        ProveriKadrove(sada);
         OsveziIgre();
         OsveziIstoriju();
         ProveriZdravlje();

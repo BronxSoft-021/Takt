@@ -90,7 +90,7 @@ public sealed class SenzorVm : ObservableObject
     /// (the chip has six, the board uses two). Such a row is not shown at all - the channel's description says why.
     /// </summary>
     public bool Mrtav => Senzor.Grupa == Grupa.Hladjenje && Senzor.Jedinica == Jedinica.Celzijus
-                         && Ime.StartsWith("Temperatura ", StringComparison.Ordinal) && char.IsAsciiDigit(Ime[^1])
+                         && Tekst.PoSablonu(Ime, "Temperatura {0}") is { } n && n.All(char.IsAsciiDigit)
                          && Broj is >= 70 && Miruje();
 
     /// <summary>
@@ -173,8 +173,9 @@ public sealed class SenzorVm : ObservableObject
         // The board's numbered temperatures ("Temperatura 3"): nobody knows what they measure on this board, and an
         // unconnected input often reads a steady 80-90 °C. No warm or hot colour, no clip light, for what may be
         // nothing at all; the number itself is still shown.
-        if (Senzor.Grupa == Grupa.Hladjenje && Ime.StartsWith("Temperatura ", StringComparison.Ordinal)
-            && char.IsAsciiDigit(Ime[^1])) return null;
+        // In English "Temperature 3": before 2. 12. 2026 an empty input there lit the clip light.
+        if (Senzor.Grupa == Grupa.Hladjenje && Tekst.PoSablonu(Ime, "Temperatura {0}") is { } broj
+            && broj.All(char.IsAsciiDigit)) return null;
 
         // The drive knows best: its own limits, when it gives them (one is enough, the other follows from it).
         double? toplo = GranicaToplo?.Broj, vruce = GranicaVruce?.Broj;

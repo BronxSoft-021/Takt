@@ -254,6 +254,19 @@
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Upozorenje}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <!-- Whether frames arrive (2. 12. 2026): a dead counter used to show only as "no game" -->
+                    <TextBlock Text="{Binding KadroviTekst}" ToolTip="{Binding KadroviOpis}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Natpis}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding KadroviLose}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Vruce}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="·" Style="{StaticResource Natpis}" Margin="7,0" />
                     <TextBlock Text="{Binding Vreme}" Style="{StaticResource Natpis}" Typography.NumeralAlignment="Tabular" />
                     <TextBlock Text="·" Style="{StaticResource Natpis}" Margin="7,0" />
                     <TextBlock Text="{Binding BrojSenzoraTekst}" Style="{StaticResource Natpis}" />

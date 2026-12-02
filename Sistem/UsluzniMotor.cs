@@ -272,7 +272,11 @@ public sealed class UsluzniMotor : IDisposable
             Snimak? snimak;
             lock (_bravaSnimka) snimak = _poslednji;
             if (snimak is not null) pisac.WriteLine(Protokol.Uzorak(snimak));
-            if (_kadrovi is { Greska: null } kadrovi) pisac.WriteLine(Protokol.Igre(kadrovi.Stanje()));
+            // With whether counting works at all: the window says "FPS ne radi" instead of silently seeing no game.
+            if (_kadrovi is { } kadrovi)
+                pisac.WriteLine(kadrovi.Greska is null
+                    ? Protokol.Igre(kadrovi.Stanje(), kadrovi.Zdravlje())
+                    : Protokol.Igre([], new Protokol.StanjeKadrova(false, -1)));
 
             if (DateTime.UtcNow >= sledeceZdravlje)
             {

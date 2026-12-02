@@ -577,4 +577,53 @@ public static class IgreTestovi
         Proveri.Da(vidljiv && aktiviraSe, "prozor je prikazan i posle opet uzima fokus");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// "FPS radi" in the footer (2. 12. 2026): every state of frame counting, and the status travels from the
+    /// service in the "igre" message.
+    /// </summary>
+    public static Task FpsStanje()
+    {
+        var dobro = new Protokol.StanjeKadrova(true, 0.4);
+        Proveri.Jednako("FPS: radi", ProzorVm.OceniKadrove(false, true, true, dobro, true).Tekst, "kadrovi stižu");
+        Proveri.Jednako("FPS se ne meri", ProzorVm.OceniKadrove(false, false, false, null, true).Tekst, "bez usluge");
+        Proveri.Da(!ProzorVm.OceniKadrove(false, false, false, null, true).Lose, "bez usluge nije greška, samo činjenica");
+        Proveri.Da(ProzorVm.OceniKadrove(false, true, false, null, true).Lose, "usluga ćuti");
+        Proveri.Da(ProzorVm.OceniKadrove(false, true, true, new(false, 3), true) is { Lose: true, Tekst: "FPS: merenje ne radi" }, "sesija mrtva");
+        Proveri.Da(ProzorVm.OceniKadrove(false, true, true, new(true, 300), true) is { Lose: true, Tekst: "FPS: kadrovi ne stižu" }, "tišina dok se crta");
+        Proveri.Da(!ProzorVm.OceniKadrove(false, true, true, new(true, 300), false).Lose, "tišina na mirnom ekranu nije greška");
+
+        var poruka = Protokol.Citaj(Protokol.Igre([], new Protokol.StanjeKadrova(true, 1.5)));
+        Proveri.Da(poruka?.Kadrovi is { Radi: true, PreSekundi: 1.5 }, "stanje stiže kroz cev");
+        Proveri.Da(Protokol.Citaj(Protokol.Igre([]))?.Kadrovi is null, "stara usluga bez stanja se čita");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Names compared in either language (2. 12. 2026): the VRAM percentage, the core load, the board's numbered
+    /// temperatures and the meters' sensors were found only by their Serbian names.
+    /// </summary>
+    public static Task PoredjenjeImenaNaEngleskom()
+    {
+        try
+        {
+            Tekst.Postavi(Tekst.Engleski);
+            Proveri.Da(Tekst.Isto("VRAM used", "VRAM zauzeto") && Tekst.Isto("VRAM zauzeto", "VRAM zauzeto"), "isto ime na oba jezika");
+            Proveri.Da(Tekst.Isto("Core 1 temperature", "Temperatura jezgra 1"), "ime sa brojem kroz šablon");
+            Proveri.Jednako("6", Tekst.PoSablonu("Core 6 load", "Opterećenje jezgra {0}"), "broj iz engleskog šablona");
+            Proveri.Jednako("core 6", KanalVm.ImeJezgra("Core 6 load"), "jezgro na engleskom");
+            Proveri.Da(KanalVm.JeJezgro(new SenzorKljuc(Grupa.Procesor, "Ryzen", "Core 6 load")), "jezgro bez putanje, na engleskom");
+
+            // The board's empty input: "Temperature 3" at a steady 85 °C - no hot colour, no clip light.
+            var ploca = new SenzorVm(new Senzor(new SenzorKljuc(Grupa.Hladjenje, "Ploča", "Temperature 3"), Jedinica.Celzijus), 0, new Prsten(8));
+            Proveri.Da(ploca.Pragovi() is null, "nepovezan ulaz na ploči ne gori ni na engleskom");
+        }
+        finally
+        {
+            Tekst.Postavi(Tekst.Srpski);
+            Format.PostaviKulturu();
+        }
+        Proveri.Jednako("jezgro 6", KanalVm.ImeJezgra("Opterećenje jezgra 6"), "i dalje na srpskom");
+        return Task.CompletedTask;
+    }
 }

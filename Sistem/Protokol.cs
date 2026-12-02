@@ -31,12 +31,18 @@ public static class Protokol
     public sealed record Igra(int Pid, string Ime, string? Putanja, double Fps, double ProsekMs, double NajviseMs,
         double Low1, int Zastoji);
 
+    /// <summary>
+    /// Whether frame counting works (2. 12. 2026): the session is alive, and how many seconds ago the last event
+    /// came (-1: none yet). Sent with every list of programs, so the window can say "FPS radi" or not.
+    /// </summary>
+    public sealed record StanjeKadrova(bool Radi, double PreSekundi);
+
     /// <summary>One drive's verdict: the level for the colour, the line and the sentence for the tool tip.</summary>
     public sealed record DiskZdravlje(string Model, int Nivo, string Naslov, string Detalj);
 
     /// <summary>vrsta: "spisak", "uzorak", "greska", "igre" or "zdravlje". <paramref name="Izvor"/> says who serves: "usluga" or "pomocnik".</summary>
     public sealed record Poruka(string Vrsta, Opis[]? Senzori, double?[]? Vrednosti, long Vreme, string? Greska,
-        string? Izvor = null, Igra[]? Igre = null, DiskZdravlje[]? Diskovi = null);
+        string? Izvor = null, Igra[]? Igre = null, DiskZdravlje[]? Diskovi = null, StanjeKadrova? Kadrovi = null);
 
     public const string SpisakVrsta = "spisak";
     public const string UzorakVrsta = "uzorak";
@@ -47,8 +53,8 @@ public static class Protokol
     public static string Zdravlje(IEnumerable<DiskZdravlje> diskovi) =>
         JsonSerializer.Serialize(new Poruka(ZdravljeVrsta, null, null, 0, null, null, null, diskovi.ToArray()), Opcije);
 
-    public static string Igre(IEnumerable<Igra> igre) =>
-        JsonSerializer.Serialize(new Poruka(IgreVrsta, null, null, 0, null, null, igre.ToArray()), Opcije);
+    public static string Igre(IEnumerable<Igra> igre, StanjeKadrova? stanje = null) =>
+        JsonSerializer.Serialize(new Poruka(IgreVrsta, null, null, 0, null, null, igre.ToArray(), null, stanje), Opcije);
 
     /// <summary>Who serves: the service writes history itself, the helper leaves it to the window.</summary>
     public const string Usluga = "usluga";

@@ -177,6 +177,20 @@ public sealed class PodesavanjaVm : ObservableObject
         }
     }
 
+    /// <summary>Draw through the graphics card instead of the processor; takes effect at the next start.</summary>
+    public bool CrtanjeGrafickom
+    {
+        get => _podesavanja.CrtanjeGrafickom;
+        set
+        {
+            if (_podesavanja.CrtanjeGrafickom == value) return;
+            _podesavanja.CrtanjeGrafickom = value;
+            _podesavanja.Sacuvaj();
+            Poruka = Tekst.T("Važi posle ponovnog pokretanja Takta.");
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Start with Windows, in the tray. Written into the registry at once (HKCU, no administrator).</summary>
     public bool PokreniSaWindowsom
     {

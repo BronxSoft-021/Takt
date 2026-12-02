@@ -21,6 +21,15 @@ public static class Izmene
     public static readonly Unos[] Spisak = Numerisi(
     [
         new("alfa", "2. 12. 2026.",
+        [
+            "**„FPS: radi“ u donjoj traci**: Takt stalno pokazuje da li dobija kadrove od Windowsa („FPS: radi“, „FPS: merenje ne radi“, „FPS: kadrovi ne stižu“…, crveno kad nešto ne valja, objašnjenje pod mišem). Ako kadrovi ne stižu duže od minuta dok nešto radi preko celog ekrana, javi se i iz trake. Do sada se kvar videla samo kao „igra nije prepoznata“.",
+        ],
+        [
+            "Engleski: sva poređenja imena senzora rade na oba jezika. Na engleskom je nepovezan ulaz temperature na ploči (stalnih 80-90 °C) palio crvenu lampicu, merači na pultu su birali senzor nagađanjem, a poruke clip lampica su ostajale na srpskom.",
+            "Manje memorije: prozor sada crta procesor umesto grafičke karte i drži oko 130 MB manje (izmereno: 209 → 71 MB privatne memorije, isti rad procesora). Staro ponašanje: Podešavanja, „Crtaj preko grafičke karte“.",
+            "Ako u Podešavanjima piše „Pokreni sa Windowsom“, a upis u registru nedostaje, Takt ga sam vrati (nestao je zbog jedne prekinute probe programa, pa se Takt nije pokretao sa Windowsom). Dnevnik beleži i koliko memorije Takt drži.",
+        ]),
+        new("alfa", "2. 12. 2026.",
         [],
         [
             "Ispravka: na engleskom je nedostajalo zauzeće VRAM-a (124 senzora umesto 125), a sa njim i lampica za pun VRAM i „VRAM pun“ u izveštaju sesije. Lampica za jezgro na 100 % sada radi i na engleskom.",

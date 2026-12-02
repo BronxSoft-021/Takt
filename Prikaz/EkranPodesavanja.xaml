@@ -128,6 +128,9 @@
                               Margin="0,10,0,0" />
                     <CheckBox Content="{prikaz:T 'Pokreni sa Windowsom, u traci (bez prozora)'}" IsChecked="{Binding PokreniSaWindowsom}"
                               Margin="0,8,0,0" />
+                    <CheckBox Content="{prikaz:T 'Crtaj preko grafičke karte'}" IsChecked="{Binding CrtanjeGrafickom}"
+                              Margin="0,8,0,0"
+                              ToolTip="{prikaz:T 'Isključeno: prozor crta procesor i drži oko 130 MB memorije manje, za isti rad procesora. Važi posle ponovnog pokretanja.'}" />
                     <TextBlock Text="{prikaz:T 'Ikonica pored sata vraća prozor; bez nje se sakriveni prozor ne može vratiti. Ako traka ne uspe, X gasi program.'}"
                                Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0" />
 

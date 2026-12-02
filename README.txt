@@ -1,3 +1,15 @@
+BronxSoft Takt 0.52.118 alfa
+2. 12. 2026.
+
+NOVO
+- "FPS: radi" u donjoj traci: da li Takt dobija kadrove od Windowsa (crveno kad ne valja); ako kadrovi
+  ne stizu dok nesto radi preko celog ekrana, javi se i iz trake.
+
+DORADE
+- Engleski: imena senzora se porede na oba jezika (lampice, meraci, prazni ulazi na ploci).
+- Prozor crta procesor: oko 130 MB manje memorije, isti rad procesora ("Crtaj preko graficke karte" vraca staro).
+- Nestao upis "Pokreni sa Windowsom" se sam vrati; dnevnik belezi memoriju.
+
 BronxSoft Takt 0.51.115 alfa
 2. 12. 2026.
 

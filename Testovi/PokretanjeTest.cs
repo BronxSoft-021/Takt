@@ -13,6 +13,9 @@ public static class PokretanjeTest
 
     public static Task UpisiProcitajObrisi()
     {
+        Proveri.Da(Pokretanje.Ime.StartsWith("BronxSoft Takt (test ", StringComparison.Ordinal),
+            $"test ne dira pravi upis korisnika (ime: {Pokretanje.Ime})");
+
         string? zateceno;
         using (var kljuc = Registry.CurrentUser.OpenSubKey(Kljuc))
             zateceno = kljuc?.GetValue(Pokretanje.Ime) as string;

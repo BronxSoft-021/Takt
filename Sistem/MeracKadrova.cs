@@ -44,6 +44,8 @@ public sealed class MeracKadrova : IDisposable
     private TraceEventSession? _sesija;
     private Thread? _nit;
     private volatile bool _gasi;
+    private volatile bool _nestala;
+    private long _poslednjiTik;
     private DateTime _provereno = DateTime.UtcNow;
 
     /// <summary>How many times the session had to be started again (for a test and the log).</summary>
@@ -75,6 +77,14 @@ public sealed class MeracKadrova : IDisposable
             _sesija?.Dispose();
             _sesija = null;
         }
+    }
+
+    /// <summary>Whether counting works now, for the window's "FPS radi".</summary>
+    public Protokol.StanjeKadrova Zdravlje()
+    {
+        long tik = Volatile.Read(ref _poslednjiTik);
+        bool radi = Greska is null && _sesija is not null && _nit is { IsAlive: true } && !_nestala;
+        return new Protokol.StanjeKadrova(radi, tik == 0 ? -1 : Math.Round((Environment.TickCount64 - tik) / 1000.0, 1));
     }
 
     private TraceEventSession NovaSesija()
@@ -117,6 +127,7 @@ public sealed class MeracKadrova : IDisposable
             try
             {
                 _sesija = NovaSesija();
+                _nestala = false;
                 Ponovo++;
                 Dnevnik.Upisi("Kadrovi: merenje FPS-a ponovo radi.");
             }
@@ -140,7 +151,10 @@ public sealed class MeracKadrova : IDisposable
         try
         {
             if (!TraceEventSession.GetActiveSessionNames().Contains(NazivSesije))
+            {
+                _nestala = true;
                 sesija.Source.StopProcessing();
+            }
         }
         catch (Exception ex)
         {
@@ -153,6 +167,7 @@ public sealed class MeracKadrova : IDisposable
 
     private void NaDogadjaj(TraceEvent dogadjaj)
     {
+        Volatile.Write(ref _poslednjiTik, Environment.TickCount64);
         int id = (int)dogadjaj.ID;
 
         // Which kinds of events arrive at all (first twenty, once): if frames are never counted, the log says

@@ -56,6 +56,13 @@ public sealed class Podesavanja
     /// <summary>Start with Windows, in the tray, with no window.</summary>
     public bool PokreniSaWindowsom { get; set; }
 
+    /// <summary>
+    /// Draw the window through the graphics card (WPF's usual way). Off by default since 2. 12. 2026: drawn by the
+    /// processor the window holds about 130 MB less (private 209 → 71 MB, measured), for the same processor time
+    /// (0,18 % → 0,20 %) - the graphics driver's own buffers were most of the program's memory.
+    /// </summary>
+    public bool CrtanjeGrafickom { get; set; }
+
     /// <summary>The Scene (large console over the whole second screen) was on: it comes back on at the next start.</summary>
     public bool Scena { get; set; }
 

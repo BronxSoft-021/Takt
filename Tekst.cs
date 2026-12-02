@@ -43,4 +43,35 @@ public static class Tekst
     public static string P(string sablon, params object?[] brojevi) => string.Format(T(sablon), brojevi);
 
     private static string NaEngleskom(string srpski) => TekstEngleski.Nadji(srpski) ?? srpski;
+
+    /// <summary>
+    /// A name as shown against a Serbian name, in either language (2. 12. 2026: code that compared shown names
+    /// with Serbian ones quietly failed in English - the VRAM percentage, the full-VRAM light, the board's empty
+    /// inputs). A name with a number at the end ("Temperatura jezgra 1") also matches through its pattern
+    /// ("Temperatura jezgra {0}" → "Core 1 temperature").
+    /// </summary>
+    public static bool Isto(string ime, string srpski)
+    {
+        if (ime == srpski || ime == T(srpski)) return true;
+        int razmak = srpski.LastIndexOf(' ');
+        return razmak > 0 && int.TryParse(srpski[(razmak + 1)..], out _) &&
+               ime == P(srpski[..razmak] + " {0}", srpski[(razmak + 1)..]);
+    }
+
+    /// <summary>
+    /// What stands in place of {0} when <paramref name="ime"/> follows the Serbian pattern or its translation
+    /// ("Opterećenje jezgra {0}" or "Core {0} load"), or null when it follows neither.
+    /// </summary>
+    public static string? PoSablonu(string ime, string sablon)
+    {
+        foreach (var s in JeEngleski ? new[] { sablon, T(sablon) } : [sablon])
+        {
+            var deo = s.Split("{0}");
+            if (deo.Length != 2) continue;
+            if (ime.Length > deo[0].Length + deo[1].Length &&
+                ime.StartsWith(deo[0], StringComparison.Ordinal) && ime.EndsWith(deo[1], StringComparison.Ordinal))
+                return ime[deo[0].Length..^deo[1].Length];
+        }
+        return null;
+    }
 }

@@ -97,6 +97,9 @@ public sealed class BiracIgre
                                n.Equals(ime, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>A program covers the screen in front (a game, most likely): frames must be arriving then.</summary>
+    public static bool PrednjiPrekoCelogEkrana() => Prednji() is { } pid && pid != Environment.ProcessId && CeoEkran(pid);
+
     private static int? Prednji()
     {
         try

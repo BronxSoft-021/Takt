@@ -75,6 +75,8 @@ public static class Spisak
         ("igre: merenje kadrova se vraća kad ga neko ugasi", IgreTestovi.KadroviPonovo),
         ("prozor: početak i razlog gašenja u dnevniku", IgreTestovi.ZivotPrograma),
         ("scena: uvećan prozor iz trake se prikazuje bez greške", IgreTestovi.SkrivenUvecan),
+        ("prozor: FPS radi / ne radi u donjoj traci", IgreTestovi.FpsStanje),
+        ("prevod: imena se porede na oba jezika", IgreTestovi.PoredjenjeImenaNaEngleskom),
         ("igre: maksimizovan prozor nije ceo ekran", IgreTestovi.Pokrivanje),
         ("scena: sama se pali kad igra počne, Esc se poštuje", PrikazTestovi.ScenaSama),
         ("igre: 1% low sesije iz najgorih 1 % sekundi", IgreTestovi.Low1Sesije),

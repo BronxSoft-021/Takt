@@ -167,7 +167,7 @@ public sealed class KanalVm : ObservableObject
         }
 
         // A source without a library path (probe data): the old way, by the name shown.
-        return kljuc.Ime.StartsWith("Opterećenje jezgra ", StringComparison.Ordinal);
+        return Tekst.PoSablonu(kljuc.Ime, "Opterećenje jezgra {0}") is not null;
     }
 
     /// <summary>
@@ -337,10 +337,10 @@ public sealed class KanalVm : ObservableObject
             if (Jezgra.Where(j => j.Broj is not null).MaxBy(j => j.Broj) is { } jezgro)
                 return $"{ImeJezgra(jezgro.Ime)}: {jezgro.Vrednost}";
 
-            if (Detalj.Grupa == Grupa.Grafika && Detalj.Senzori.FirstOrDefault(s => s.Ime == "VRAM zauzeto") is { Broj: not null } vram)
+            if (Detalj.Grupa == Grupa.Grafika && Detalj.Senzori.FirstOrDefault(s => Tekst.Isto(s.Ime, "VRAM zauzeto")) is { Broj: not null } vram)
                 return $"{Desni?.Senzor.Vrednost ?? ""} · VRAM {vram.Vrednost}".TrimStart(' ', '·');
 
-            if (Detalj.Grupa == Grupa.Memorija && Detalj.Senzori.FirstOrDefault(s => s.Ime == "Zauzeto") is { Broj: not null } ram)
+            if (Detalj.Grupa == Grupa.Memorija && Detalj.Senzori.FirstOrDefault(s => Tekst.Isto(s.Ime, "Zauzeto")) is { Broj: not null } ram)
                 return ram.Vrednost;
 
             if (DiskIgre is { } disk)
@@ -406,18 +406,18 @@ public sealed class KanalVm : ObservableObject
 
             if (s.Senzor.Jedinica == Jedinica.Celzijus && !s.JeGranica)
             {
-                if (s.Nivo == "vruce") { Upali($"{ko} {s.Vrednost}, preko granice", sada); return; }
+                if (s.Nivo == "vruce") { Upali(Tekst.P("{0} {1}, preko granice", ko, s.Vrednost), sada); return; }
 
                 var nedavno = s.Prsten.Poslednjih(10).Where(v => v is not null).Select(v => v!.Value).ToArray();
                 if (nedavno.Length >= 5 && broj - nedavno.Min() >= 15)
                 {
-                    Upali($"{ko} skočila za {broj - nedavno.Min():0} °C za 10 s", sada);
+                    Upali(Tekst.P("{0} skočila za {1} °C za 10 s", ko, (broj - nedavno.Min()).ToString("0")), sada);
                     return;
                 }
             }
 
             // Names as shown: in English the Serbian ones never matched, and these two lights never came on.
-            if (s.Ime == Tekst.T("Zauzeće VRAM") && broj >= 95) { Upali($"VRAM pun ({s.Vrednost})", sada); return; }
+            if (Tekst.Isto(s.Ime, "Zauzeće VRAM") && broj >= 95) { Upali(Tekst.P("VRAM pun ({0})", s.Vrednost), sada); return; }
 
             bool dugo(bool uslov)
             {
@@ -427,14 +427,14 @@ public sealed class KanalVm : ObservableObject
 
             if (s.Senzor.Jedinica == Jedinica.Procenat && JeJezgro(s.Senzor.Kljuc) && dugo(broj >= 99))
             {
-                Upali($"{s.Ime.Replace("Opterećenje ", "Jezgro ").Replace("jezgra ", "")} na 100 % duže od 10 s (usko grlo)", sada);
+                Upali(Tekst.P("{0} na 100 % duže od 10 s (usko grlo)", ImeJezgra(s.Ime)), sada);
                 return;
             }
 
             if (s.Senzor.Grupa == Grupa.Hladjenje && s.Senzor.Jedinica == Jedinica.Obrtaj)
             {
                 var pre = s.Prsten.Poslednjih(15).Where(v => v is not null).Select(v => v!.Value).ToArray();
-                if (broj < 1 && pre.Length >= 10 && pre.Take(5).All(v => v > 200)) { Upali($"{ko} je stao", sada); return; }
+                if (broj < 1 && pre.Length >= 10 && pre.Take(5).All(v => v > 200)) { Upali(Tekst.P("{0} je stao", ko), sada); return; }
             }
         }
     }
@@ -507,6 +507,8 @@ public sealed class KanalVm : ObservableObject
     /// <summary>"Opterećenje jezgra 6" → "jezgro 6": the sensor's name is in the genitive, a label is not.</summary>
     public static string ImeJezgra(string imeSenzora)
     {
+        // "Core 6 load" in English gives "core 6" the same way.
+        if (Tekst.PoSablonu(imeSenzora, "Opterećenje jezgra {0}") is { } broj) return Tekst.P("jezgro {0}", broj);
         var srpski = imeSenzora.Replace("Opterećenje jezgra ", "jezgro ").Replace("Opterećenje ", "");
         return srpski.StartsWith("jezgro ", StringComparison.Ordinal) ? Tekst.P("jezgro {0}", srpski[7..]) : srpski;
     }
@@ -635,8 +637,10 @@ public sealed class KanalVm : ObservableObject
     /// </summary>
     private static MeracVm? Merac(List<SenzorVm> senzori, string[] imena, string oznaka, Jedinica? umesto = null)
     {
+        // The names are Serbian; the sensors may speak English (before 2. 12. 2026 the meter then fell back to
+        // "the first percentage", which is not always the right one).
         foreach (var ime in imena)
-            if (senzori.FirstOrDefault(s => s.Ime == ime) is { } nadjen)
+            if (senzori.FirstOrDefault(s => Tekst.Isto(s.Ime, ime)) is { } nadjen)
                 return new MeracVm(nadjen, oznaka);
 
         if (umesto is { } jedinica

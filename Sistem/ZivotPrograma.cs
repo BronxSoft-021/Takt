@@ -81,8 +81,27 @@ public static class ZivotPrograma
         }
     }
 
+    private static int _otkucaja;
+
+    /// <summary>
+    /// "Memorija: radni skup 250 MB, privatno 180 MB, .NET 45 MB" two minutes after the start and then every
+    /// hour (2. 12. 2026): how much the window holds, and how much of it is our own objects.
+    /// </summary>
+    public static string MemorijaTekst()
+    {
+        using var ja = System.Diagnostics.Process.GetCurrentProcess();
+        long net = GC.GetTotalMemory(false);
+        return $"Memorija: radni skup {ja.WorkingSet64 / 1048576} MB, privatno {ja.PrivateMemorySize64 / 1048576} MB, " +
+               $".NET {net / 1048576} MB (GC {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}).";
+    }
+
     private static void Otkucaj_()
     {
+        if (++_otkucaja is 2 || _otkucaja % 60 == 2)
+        {
+            try { Dnevnik.Upisi(MemorijaTekst()); } catch { }
+        }
+
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_fajl)!);

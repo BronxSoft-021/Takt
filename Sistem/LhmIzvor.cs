@@ -316,29 +316,32 @@ public sealed class LhmIzvor : IIzvorSenzora
         return ime != 0 ? ime : Prirodno.Poredak.Compare(a.Senzor.Ime, b.Senzor.Ime);
     }
 
+    /// <summary>The order within one unit. Names in either language (in English the order used to fall apart).</summary>
     private static int RangImena(string ime)
     {
-        if (ime is "Temperatura" or "Temperatura procesora" or "Temperatura paketa") return 0;
-        if (ime.StartsWith("Temperatura jezgra", StringComparison.Ordinal)) return 1;
-        if (ime.StartsWith("Temperatura CCD", StringComparison.Ordinal)) return 1;
-        if (ime.StartsWith("Temperatura senzora", StringComparison.Ordinal)) return 1;
+        bool Je(params string[] imena) => imena.Any(i => Tekst.Isto(ime, i));
+        bool Po(string sablon) => Tekst.PoSablonu(ime, sablon) is not null;
+
+        if (Je("Temperatura", "Temperatura procesora", "Temperatura paketa")) return 0;
+        if (Po("Temperatura jezgra {0}") || ime.StartsWith("Temperatura CCD", StringComparison.Ordinal)
+            || ime.StartsWith("Temperatura senzora", StringComparison.Ordinal)) return 1;
         if (ime == "Hotspot") return 2;
         if (Merenje.Granice.JeGranica(ime)) return 5; // limits after every reading of the same unit
 
-        if (ime is "Opterećenje" or "Opterećenje procesora") return 0;
-        if (ime.StartsWith("Opterećenje jezgra", StringComparison.Ordinal)) return 1;
-        if (ime == "Zauzeće VRAM" || ime == Tekst.T("Zauzeće VRAM")) return 2;
+        if (Je("Opterećenje", "Opterećenje procesora")) return 0;
+        if (Po("Opterećenje jezgra {0}")) return 1;
+        if (Je("Zauzeće VRAM")) return 2;
 
-        if (ime == "Takt jezgra") return 0;
-        if (ime == "Takt memorije" || ime.StartsWith("Takt jezgra", StringComparison.Ordinal)) return 1;
+        if (Je("Takt jezgra")) return 0;
+        if (Je("Takt memorije") || Po("Takt jezgra {0}") || Po("Takt jezgra {0} (efektivni)")) return 1;
         if (ime.StartsWith("Prosečan", StringComparison.Ordinal)) return 2;
 
-        if (ime == "Ventilator" || ime.StartsWith("Ventilator", StringComparison.Ordinal)) return 0;
-        if (ime == "Potrošnja" || ime.StartsWith("Potrošnja jezgra", StringComparison.Ordinal)) return 0;
-        if (ime == "Napon jezgra" || ime.StartsWith("Napon", StringComparison.Ordinal)) return 0;
+        if (Je("Ventilator") || Po("Ventilator {0}")) return 0;
+        if (Je("Potrošnja") || Po("Potrošnja jezgra {0}")) return 0;
+        if (Je("Napon jezgra") || Po("Napon jezgra {0} (VID)") || ime.StartsWith("Napon", StringComparison.Ordinal)) return 0;
 
-        if (ime == "Zauzeće VRAM" || ime == "VRAM zauzeto" || ime == Tekst.T("Zauzeće VRAM") || ime == Tekst.T("VRAM zauzeto")) return 0;
-        if (ime == "VRAM ukupno" || ime == Tekst.T("VRAM ukupno")) return 1;
+        if (Je("Zauzeće VRAM", "VRAM zauzeto")) return 0;
+        if (Je("VRAM ukupno")) return 1;
 
         return 3;
     }

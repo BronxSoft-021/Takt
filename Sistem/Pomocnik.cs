@@ -92,7 +92,9 @@ public static class Pomocnik
                     // Ten minutes, not one: a SMART query can wake a sleeping hard disk (see UsluzniMotor).
                     sledeceZdravlje = DateTime.UtcNow.AddMinutes(10);
                 }
-                if (kadrovi.Greska is null) pisac.WriteLine(Protokol.Igre(kadrovi.Stanje()));
+                pisac.WriteLine(kadrovi.Greska is null
+                    ? Protokol.Igre(kadrovi.Stanje(), kadrovi.Zdravlje())
+                    : Protokol.Igre([], new Protokol.StanjeKadrova(false, -1)));
 
                 // Once, not every second: the window shows the last message it got anyway.
                 if (izvor.Poruka is { } poruka && poruka != poslednjaGreska)

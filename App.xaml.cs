@@ -23,7 +23,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         // Before anything is drawn or written: the language the user chose, and with it the numbers (52,8 or 52.8).
-        Takt.Tekst.Postavi(Takt.Sistem.Podesavanja.Ucitaj().Jezik);
+        var pocetna = Takt.Sistem.Podesavanja.Ucitaj();
+        Takt.Tekst.Postavi(pocetna.Jezik);
+
+        // Drawn by the processor unless the user asked for the graphics card: ~130 MB less memory, the same CPU
+        // (see Podesavanja.CrtanjeGrafickom). Must be set before the first window.
+        if (!pocetna.CrtanjeGrafickom)
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
 
         base.OnStartup(e);
 
@@ -91,6 +97,8 @@ public partial class App : Application
 
             _pratiZivot = true;
             ZivotPrograma.Pocni(uTraci ? "sa Windowsom, u traci" : "sa prozorom");
+            Pokretanje.Popravi(Takt.Sistem.Podesavanja.Ucitaj().PokreniSaWindowsom,
+                System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "BronxSoft Takt", "Takt.exe"));
             SessionEnding += (_, a) => ZivotPrograma.Razlog(a.ReasonSessionEnding == ReasonSessionEnding.Shutdown
                 ? "Windows se gasi ili restartuje" : "odjava korisnika");
         }
@@ -137,9 +145,16 @@ public partial class App : Application
 
         // A finished game session says so from the tray: one line, the full report is under "Sesije".
         if (!_testniRad)
+        {
             _vm.Sesija.Zavrsena += izvestaj =>
                 _traka?.Reci($"Sesija: {izvestaj.Igra}", izvestaj.Kratko + ". Ceo izveštaj je pod „Sesije“.");
+            _vm.KadroviNeRade += opis => _traka?.Reci("BronxSoft Takt", opis);
+        }
         _prozor = new GlavniProzor { DataContext = _vm };
+        var vm = _vm;
+        var prozor = _prozor;
+        _prozor.IsVisibleChanged += (_, _) => vm.ProzorVidljiv = prozor.IsVisible && prozor.WindowState != WindowState.Minimized;
+        _prozor.StateChanged += (_, _) => vm.ProzorVidljiv = prozor.IsVisible && prozor.WindowState != WindowState.Minimized;
 
         if (!_testniRad) ProzorPamet.Primeni(_prozor, _vm.Podesavanja);
 

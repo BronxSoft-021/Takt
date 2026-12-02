@@ -10,7 +10,13 @@ namespace Takt.Sistem;
 public static class Pokretanje
 {
     private const string Kljuc = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    public const string Ime = "BronxSoft Takt";
+
+    /// <summary>
+    /// The Run value's name. Tests get their own (TAKT_POKRETANJE): on 2. 12. 2026 a test run that was stopped
+    /// halfway had deleted the user's real value and never put it back, and Takt no longer started with Windows.
+    /// </summary>
+    public static string Ime => Environment.GetEnvironmentVariable("TAKT_POKRETANJE") is { Length: > 0 } ime
+        ? ime : "BronxSoft Takt";
 
     /// <summary>What the Run value must say: the quoted program and the switch that keeps it in the tray.</summary>
     public static string Linija(string putanja) => $"\"{putanja}\" --u-traci";
@@ -45,6 +51,25 @@ public static class Pokretanje
         {
             Dnevnik.Greska("Isključivanje pokretanja", ex);
             return false;
+        }
+    }
+
+    /// <summary>
+    /// At start: the settings say "start with Windows" but the Run value is gone (deleted by a cleaner, or the
+    /// old test above) - it is written again, once, and the log says so. Only for the installed program.
+    /// </summary>
+    public static void Popravi(bool trebaDaRadi, string? instalirano)
+    {
+        try
+        {
+            var putanja = Environment.ProcessPath;
+            if (!trebaDaRadi || putanja is null || Radi()) return;
+            if (instalirano is null || !putanja.Equals(instalirano, StringComparison.OrdinalIgnoreCase)) return;
+            if (Ukljuci()) Dnevnik.Upisi("Pokretanje sa Windowsom: upis u registru je nedostajao, vraćen je.");
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Popravka pokretanja sa Windowsom", ex);
         }
     }
 

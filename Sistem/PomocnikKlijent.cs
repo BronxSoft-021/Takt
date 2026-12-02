@@ -136,6 +136,31 @@ public sealed class PomocnikKlijent : IIzvorSenzora
         }
     }
 
+    private Protokol.StanjeKadrova? _kadrovi;
+
+    /// <summary>
+    /// Whether the service's frame counting works, as it said a moment ago; null when it said nothing for
+    /// <see cref="IgreSvezina"/> (an older service, or one that stopped sending).
+    /// </summary>
+    public Protokol.StanjeKadrova? Kadrovi
+    {
+        get
+        {
+            lock (_brava)
+                return IgreSveze(DateTime.UtcNow - _igreVreme) ? _kadrovi : null;
+        }
+    }
+
+    /// <summary>True when a list of programs came lately (the service counts frames at all).</summary>
+    public bool SaljeIgre
+    {
+        get
+        {
+            lock (_brava)
+                return IgreSveze(DateTime.UtcNow - _igreVreme);
+        }
+    }
+
     private void PokreniCitanje()
     {
         var nit = new Thread(Citaj)
@@ -174,6 +199,7 @@ public sealed class PomocnikKlijent : IIzvorSenzora
                         {
                             _igre = poruka.Igre ?? [];
                             _igreVreme = DateTime.UtcNow;
+                            _kadrovi = poruka.Kadrovi;
                         }
                         break;
 

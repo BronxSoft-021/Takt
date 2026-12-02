@@ -17,6 +17,8 @@ Spisak.Radni = radni;
 Environment.SetEnvironmentVariable("TAKT_CEV", "BronxSoftTakt-test-" + Environment.ProcessId);
 // And our own frame-event session: taking the service's by its name stopped its FPS (30. 11. 2026).
 Environment.SetEnvironmentVariable("TAKT_KADROVI", "BronxSoftTakt-kadrovi-test-" + Environment.ProcessId);
+// And our own Run value: the user's "BronxSoft Takt" is never touched (a stopped run once deleted it, 2. 12. 2026).
+Environment.SetEnvironmentVariable("TAKT_POKRETANJE", "BronxSoft Takt (test " + Environment.ProcessId + ")");
 
 // What the real hardware says right now: Testovi --popis [fajl]. Run as administrator for the full list.
 if (args.Length >= 1 && args[0] == "--popis")
