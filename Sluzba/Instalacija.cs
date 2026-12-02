@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Takt;
 using Takt.Sistem;
@@ -33,6 +34,7 @@ public static class Instalacija
 
     public static int Instaliraj(string[] argumenti)
     {
+        BezZamrzavanja();
         if (!JeAdmin())
         {
             Console.WriteLine("Instalacija traži administratora: pokreni TaktSluzba.exe --instaliraj kao administrator.");
@@ -67,18 +69,28 @@ public static class Instalacija
 
         var pokretanje = $"\"{exe}\" --korisnik \"{korisnik}\"";
 
+        Dnevnik.Upisi($"Instalacija: {Izmene.Trenutna.Oznaka} prekopiran u {Folder}.");
         int kod = Sc(["create", Ime, "binPath=", pokretanje, "start=", "auto", "obj=", "LocalSystem",
             "DisplayName=", Naziv]);
-        if (kod != 0) return kod;
+        if (kod != 0)
+        {
+            Dnevnik.Upisi($"Instalacija: upis usluge nije uspeo (kod {kod}).");
+            return kod;
+        }
 
-        Sc(["description", Ime, "Čita senzore kao administrator i služi prozor preko cevi. BronxSoft Takt."]);
-        Sc(["start", Ime]);
+        // The service is started before anything else is written to the console (2. 12. 2026: an install stopped
+        // right after "sc create" and the service stayed off until it was started by hand).
+        int pokrenuta = Sc(["start", Ime]);
+        Dnevnik.Upisi(pokrenuta == 0 ? "Instalacija: usluga upisana i pokrenuta."
+            : $"Instalacija: usluga upisana, ali se nije pokrenula (kod {pokrenuta}); pokreće se sa Windowsom.");
+        Sc(["description", Ime, "Čita senzore kao administrator i služi prozor preko cevi. BronxSoft Takt."], tiho: true);
 
         // The shortcuts and "start with Windows" open the installed Takt from now on, not the developer's dist.
         foreach (var lnk in Precice())
             NapraviPrecicu(lnk, Prozor);
         PreusmeriPokretanje(Prozor);
 
+        Dnevnik.Upisi("Instalacija: gotova (prečice i pokretanje sa Windowsom pokazuju na instaliran Takt).");
         Console.WriteLine($"Takt je instaliran u {Folder}; prečice na desktopu i u Start meniju otvaraju njega.");
         Console.WriteLine($"Istorija i dnevnik usluge: {PodaciUsluge.Folder}. Podešavanja čita iz: {korisnik}");
         return 0;
@@ -305,6 +317,29 @@ public static class Instalacija
     }
 
     private static int Sc(string[] argumenti, bool tiho = false) => Pokreni("sc.exe", argumenti, tiho);
+
+    /// <summary>
+    /// A click into the installer's black window puts the console into text selection ("QuickEdit"), and from then
+    /// on every line the program writes waits until the selection ends - the install simply stands. Suspected
+    /// when an install of 2. 12. 2026 stood for six minutes right after "sc create". Off for this console.
+    /// </summary>
+    private static void BezZamrzavanja()
+    {
+        try
+        {
+            var ulaz = GetStdHandle(-10 /* STD_INPUT_HANDLE */);
+            if (ulaz != IntPtr.Zero && GetConsoleMode(ulaz, out uint rezim))
+                SetConsoleMode(ulaz, (rezim & ~0x40u /* ENABLE_QUICK_EDIT_MODE */) | 0x80u /* ENABLE_EXTENDED_FLAGS */);
+        }
+        catch
+        {
+            // No console (started hidden): nothing can freeze it.
+        }
+    }
+
+    [DllImport("kernel32.dll")] private static extern IntPtr GetStdHandle(int koji);
+    [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool GetConsoleMode(IntPtr konzola, out uint rezim);
+    [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool SetConsoleMode(IntPtr konzola, uint rezim);
 
     /// <summary>Runs a program with one argument per list entry, so paths with spaces stay one argument.</summary>
     private static int Pokreni(string program, string[] argumenti, bool tiho)

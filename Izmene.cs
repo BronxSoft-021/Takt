@@ -26,6 +26,7 @@ public static class Izmene
         ],
         [
             "Ispravka: prozor uvećan na drugom ekranu otvarao se sledeći put na glavnom. Takt sada pamti i ekran, ne samo mesto prozora.",
+            "Instalacija pokreće uslugu odmah posle upisa i beleži svaki korak u dnevnik; klik u crni prozor instalacije je više ne zaustavlja.",
         ]),
         new("alfa", "2. 12. 2026.",
         [

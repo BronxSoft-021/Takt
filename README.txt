@@ -1,4 +1,4 @@
-BronxSoft Takt 0.53.119 alfa
+BronxSoft Takt 0.53.120 alfa
 2. 12. 2026.
 
 NOVO
@@ -6,6 +6,7 @@ NOVO
 
 DORADE
 - Ispravka: prozor uvecan na drugom ekranu otvarao se sledeci put na glavnom; Takt sada pamti i ekran.
+- Instalacija pokrece uslugu odmah i belezi korake u dnevnik; klik u njen prozor je vise ne zaustavlja.
 
 BronxSoft Takt 0.52.118 alfa
 2. 12. 2026.
