@@ -156,8 +156,8 @@ public partial class App : Application
         try
         {
             _traka = new Traka(Izmene.Trenutna.Oznaka);
-            _traka.Otvori += () => Dispatcher.Invoke(OtvoriProzor);
-            _traka.Podesavanja += () => Dispatcher.Invoke(() =>
+            _traka.Otvori += () => IzTrake(OtvoriProzor);
+            _traka.Podesavanja += () => IzTrake(() =>
             {
                 OtvoriProzor();
                 _vm?.PrikaziPodesavanja();
@@ -177,12 +177,30 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// A click in the tray menu. An error there used to reach Windows Forms, which showed its own crash dialog
+    /// (1. 12. 2026); now it goes to the log, and the program goes on.
+    /// </summary>
+    private void IzTrake(Action posao) => Dispatcher.Invoke(() =>
+    {
+        try
+        {
+            posao();
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Ikonica u traci", ex);
+        }
+    });
+
     private void OtvoriProzor()
     {
         bool novi = _prozor is null;
         if (novi) NapraviProzor();
         if (_prozor is null) return;
 
+        // Shown by hand: it may take the focus (a Scene that failed halfway could have left this off).
+        _prozor.ShowActivated = true;
         if (!_prozor.IsVisible) _prozor.Show();
         if (_prozor.WindowState == WindowState.Minimized) _prozor.WindowState = WindowState.Normal;
         _prozor.OtvorenRukom();

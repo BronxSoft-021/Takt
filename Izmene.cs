@@ -23,6 +23,11 @@ public static class Izmene
         new("alfa", "1. 12. 2026.",
         [],
         [
+            "Ispravka: kad je Takt bio u traci, a prozor pre toga uvećan, Scena na početku igre se nije otvarala (greška u prozoru), a posle toga „Otvori Takt“ iz trake pucao je sa prozorom o grešci. Sada se oba otvaraju.",
+        ]),
+        new("alfa", "1. 12. 2026.",
+        [],
+        [
             "Ispravka: usluga i pomoćnik (dugme „Uključi potpuni nadzor“) više ne gase jedno drugom merenje kadrova. Kad bi oba radila u isto vreme, otimali su se oko njega na svakih nekoliko sekundi, pa FPS i igre nisu bili pouzdani.",
         ]),
         new("alfa", "1. 12. 2026.",

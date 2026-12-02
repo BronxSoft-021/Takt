@@ -533,4 +533,42 @@ public static class IgreTestovi
         Proveri.Da(!File.Exists(fajl) && Sistem.ZivotPrograma.PrethodniNijeUredan() is null, "uredan kraj briše znak života");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// 1. 12. 2026: a window hidden in the tray while maximized, and a game starts - the Scene showed it without
+    /// the focus, WPF threw, and every "Otvori Takt" from the tray threw after it. The window now comes up, and
+    /// ShowActivated is back on. Runs on its own STA thread, like a window needs.
+    /// </summary>
+    public static Task SkrivenUvecan()
+    {
+        Exception? greska = null;
+        bool vidljiv = false, aktiviraSe = false, staroPuca = false;
+        var nit = new Thread(() =>
+        {
+            try
+            {
+                var stari = new System.Windows.Window { WindowState = System.Windows.WindowState.Maximized, ShowActivated = false };
+                try { stari.Show(); } catch (InvalidOperationException) { staroPuca = true; }
+                stari.Close();
+
+                var prozor = new System.Windows.Window { Width = 200, Height = 100, WindowState = System.Windows.WindowState.Maximized };
+                Takt.Prikaz.GlavniProzor.PrikaziBezFokusa(prozor);
+                vidljiv = prozor.IsVisible;
+                aktiviraSe = prozor.ShowActivated;
+                prozor.Close();
+            }
+            catch (Exception ex)
+            {
+                greska = ex;
+            }
+        });
+        nit.SetApartmentState(ApartmentState.STA);
+        nit.Start();
+        nit.Join();
+
+        Proveri.Da(staroPuca, "WPF zaista ne prikazuje uvećan prozor bez fokusa (stara greška)");
+        Proveri.Da(greska is null, $"bez greške (bilo: {greska?.Message})");
+        Proveri.Da(vidljiv && aktiviraSe, "prozor je prikazan i posle opet uzima fokus");
+        return Task.CompletedTask;
+    }
 }

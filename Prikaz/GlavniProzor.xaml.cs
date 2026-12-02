@@ -67,14 +67,9 @@ public partial class GlavniProzor : Window
 
             NaDrugiEkran();
 
-            if (_bioSkriven)
-            {
-                // Shown without taking the focus from the game (the maximize below may still take it; the
-                // ViewModel gives it back to the game right after).
-                ShowActivated = false;
-                Show();
-                ShowActivated = true;
-            }
+            // Shown without taking the focus from the game (the maximize below may still take it; the ViewModel
+            // gives it back to the game right after).
+            if (_bioSkriven) PrikaziBezFokusa(this);
 
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
@@ -111,6 +106,27 @@ public partial class GlavniProzor : Window
         {
             _bioSkriven = false;
             Hide();
+        }
+    }
+
+    /// <summary>
+    /// Shows a hidden window without taking the focus. WPF refuses that for a maximized window ("Cannot show Window
+    /// when ShowActivated is false and WindowState is set to Maximized"): a window hidden in the tray while
+    /// maximized threw here when a game started (1. 12. 2026), and with ShowActivated left false every "Otvori
+    /// Takt" from the tray threw too. So the window comes up normal (the Scene maximizes it right after), and
+    /// ShowActivated is always put back. Public for a test.
+    /// </summary>
+    public static void PrikaziBezFokusa(Window prozor)
+    {
+        if (prozor.WindowState == WindowState.Maximized) prozor.WindowState = WindowState.Normal;
+        prozor.ShowActivated = false;
+        try
+        {
+            prozor.Show();
+        }
+        finally
+        {
+            prozor.ShowActivated = true;
         }
     }
 

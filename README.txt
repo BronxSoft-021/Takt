@@ -1,3 +1,9 @@
+BronxSoft Takt 0.51.111 alfa
+1. 12. 2026.
+
+DORADE
+- Ispravka: Scena iz trake kad je prozor bio uvecan, i "Otvori Takt" posle toga, vise ne pucaju.
+
 BronxSoft Takt 0.51.110 alfa
 1. 12. 2026.
 
