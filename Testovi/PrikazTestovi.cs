@@ -156,7 +156,8 @@ public static class PrikazTestovi
                 new(new Senzor(new SenzorKljuc(Grupa.Diskovi, "Topli", "Usage"), Jedinica.Procenat), 1, new Prsten(8)),
             };
 
-            var diskovi = KanalVm.Napravi(senzori).Single(k => k.Naslov == "Diskovi");
+            var diskovi = KanalVm.Napravi(senzori).Single(k => k.Kljuc == $"{Grupa.Diskovi}|");
+            Proveri.Jednako("Drives", diskovi.Naslov, "naslov kanala je na engleskom");
             Proveri.Jednako(1, diskovi.Meraci.Count, "termometar se nalazi i kad ime dođe na engleskom");
             Proveri.Jednako(Jedinica.Celzijus, diskovi.Meraci[0].Senzor.Senzor.Jedinica, "stub je temperatura");
         }

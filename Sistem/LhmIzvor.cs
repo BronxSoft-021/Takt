@@ -257,11 +257,17 @@ public sealed class LhmIzvor : IIzvorSenzora
             Popisi(pod, uredjaj, stavke);
     }
 
-    /// <summary>VRAM usage in percent, worked out from the library's used and total, so the screen can show it.</summary>
+    /// <summary>
+    /// VRAM usage in percent, worked out from the library's used and total, so the screen can show it. The names
+    /// are looked up as shown (translated): in English the Serbian names were never found, and the percentage -
+    /// with the full-VRAM light and the session's "VRAM pun" - was missing (found 2. 12. 2026, 124 sensors
+    /// instead of 125).
+    /// </summary>
     private static void DodajVramProcenat(List<Stavka> stavke)
     {
+        string zauzeto = Tekst.T("VRAM zauzeto"), ukupno = Tekst.T("VRAM ukupno");
         var uredjaji = stavke
-            .Where(s => s.Senzor.Grupa == Grupa.Grafika && s.Senzor.Ime == "VRAM zauzeto")
+            .Where(s => s.Senzor.Grupa == Grupa.Grafika && s.Senzor.Ime == zauzeto)
             .Select(s => s.Senzor.Uredjaj)
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -269,12 +275,12 @@ public sealed class LhmIzvor : IIzvorSenzora
         foreach (var uredjaj in uredjaji)
         {
             var gore = stavke.FirstOrDefault(s =>
-                s.Senzor.Grupa == Grupa.Grafika && s.Senzor.Uredjaj == uredjaj && s.Senzor.Ime == "VRAM zauzeto");
+                s.Senzor.Grupa == Grupa.Grafika && s.Senzor.Uredjaj == uredjaj && s.Senzor.Ime == zauzeto);
             var dole = stavke.FirstOrDefault(s =>
-                s.Senzor.Grupa == Grupa.Grafika && s.Senzor.Uredjaj == uredjaj && s.Senzor.Ime == "VRAM ukupno");
+                s.Senzor.Grupa == Grupa.Grafika && s.Senzor.Uredjaj == uredjaj && s.Senzor.Ime == ukupno);
             if (gore is null || dole is null) continue;
 
-            var kljuc = new SenzorKljuc(Grupa.Grafika, uredjaj, "Zauzeće VRAM",
+            var kljuc = new SenzorKljuc(Grupa.Grafika, uredjaj, Tekst.T("Zauzeće VRAM"),
                 IzvedenIdent(gore.Senzor.Kljuc.Ident, "zauzece-vram"));
             if (stavke.Any(s => s.Senzor.Kljuc == kljuc)) continue;
 
@@ -321,7 +327,7 @@ public sealed class LhmIzvor : IIzvorSenzora
 
         if (ime is "Opterećenje" or "Opterećenje procesora") return 0;
         if (ime.StartsWith("Opterećenje jezgra", StringComparison.Ordinal)) return 1;
-        if (ime == "Zauzeće VRAM") return 2;
+        if (ime == "Zauzeće VRAM" || ime == Tekst.T("Zauzeće VRAM")) return 2;
 
         if (ime == "Takt jezgra") return 0;
         if (ime == "Takt memorije" || ime.StartsWith("Takt jezgra", StringComparison.Ordinal)) return 1;
@@ -331,8 +337,8 @@ public sealed class LhmIzvor : IIzvorSenzora
         if (ime == "Potrošnja" || ime.StartsWith("Potrošnja jezgra", StringComparison.Ordinal)) return 0;
         if (ime == "Napon jezgra" || ime.StartsWith("Napon", StringComparison.Ordinal)) return 0;
 
-        if (ime == "Zauzeće VRAM" || ime == "VRAM zauzeto") return 0;
-        if (ime == "VRAM ukupno") return 1;
+        if (ime == "Zauzeće VRAM" || ime == "VRAM zauzeto" || ime == Tekst.T("Zauzeće VRAM") || ime == Tekst.T("VRAM zauzeto")) return 0;
+        if (ime == "VRAM ukupno" || ime == Tekst.T("VRAM ukupno")) return 1;
 
         return 3;
     }

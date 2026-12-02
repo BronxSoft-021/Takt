@@ -49,6 +49,15 @@ public static class Slike
             await Task.Delay(400);
             Sacuvaj(prozor, Path.Combine(folder, "Podesavanja.png"));
 
+            // And further down, where the games and their lists are.
+            if (Nadji<System.Windows.Controls.ScrollViewer>(prozor) is { } svitak)
+            {
+                svitak.ScrollToVerticalOffset(760);
+                await Task.Delay(300);
+                Sacuvaj(prozor, Path.Combine(folder, "Podesavanja-2.png"));
+                svitak.ScrollToVerticalOffset(0);
+            }
+
             // The Scene, as on the second screen (the window is maximized on the screen it is on).
             vm.Scena = true;
             await Task.Delay(1200);
@@ -63,6 +72,29 @@ public static class Slike
         {
             Application.Current.Shutdown();
         }
+    }
+
+    /// <summary>The first <typeparamref name="T"/> under the settings screen.</summary>
+    private static T? Nadji<T>(DependencyObject koren) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(koren); i++)
+        {
+            var dete = VisualTreeHelper.GetChild(koren, i);
+            if (dete is Takt.Prikaz.EkranPodesavanja ekran) return Prvi<T>(ekran);
+            if (Nadji<T>(dete) is { } nadjen) return nadjen;
+        }
+        return null;
+    }
+
+    private static T? Prvi<T>(DependencyObject koren) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(koren); i++)
+        {
+            var dete = VisualTreeHelper.GetChild(koren, i);
+            if (dete is T trazen) return trazen;
+            if (Prvi<T>(dete) is { } nadjen) return nadjen;
+        }
+        return null;
     }
 
     private static void Sacuvaj(Window prozor, string putanja)

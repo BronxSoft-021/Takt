@@ -1,3 +1,11 @@
+BronxSoft Takt 0.51.115 alfa
+2. 12. 2026.
+
+DORADE
+- Ispravka: na engleskom je nedostajalo zauzece VRAM-a (i lampica za pun VRAM); lampica za jezgro na 100 % radi i na engleskom.
+- Na engleskom prevedeni naslovi "Diskovi" i "Vent." i opis drajvera PawnIO.
+- Uredne oznake na spiskovima "Uvek igra" i "Nikad igra".
+
 BronxSoft Takt 0.51.112 alfa
 2. 12. 2026.
 

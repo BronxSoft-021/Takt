@@ -260,9 +260,9 @@ public sealed class PodesavanjaVm : ObservableObject
     public bool DrajverFali => !PawnIo.JeTu;
 
     public string DrajverOpis => PawnIo.JeTu
-        ? "Preko njega se čitaju temperatura procesora, potrošnja, napon, ventilatori i SMART diskova."
-        : "Bez njega se, i kao administrator, vide samo opterećenje, grafička karta i ono što Windows sam daje. " +
-          "Preuzmi ga sa pawnio.eu i pokreni Takt ponovo; program ga ne donosi sa sobom jer nije naš da se deli.";
+        ? Tekst.T("Preko njega se čitaju temperatura procesora, potrošnja, napon, ventilatori i SMART diskova.")
+        : Tekst.T("Bez njega se, i kao administrator, vide samo opterećenje, grafička karta i ono što Windows sam daje. ") +
+          Tekst.T("Preuzmi ga sa pawnio.eu i pokreni Takt ponovo; program ga ne donosi sa sobom jer nije naš da se deli.");
 
     public void OtvoriDrajver()
     {

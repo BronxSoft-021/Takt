@@ -416,7 +416,8 @@ public sealed class KanalVm : ObservableObject
                 }
             }
 
-            if (s.Ime == "Zauzeće VRAM" && broj >= 95) { Upali($"VRAM pun ({s.Vrednost})", sada); return; }
+            // Names as shown: in English the Serbian ones never matched, and these two lights never came on.
+            if (s.Ime == Tekst.T("Zauzeće VRAM") && broj >= 95) { Upali($"VRAM pun ({s.Vrednost})", sada); return; }
 
             bool dugo(bool uslov)
             {
@@ -424,7 +425,7 @@ public sealed class KanalVm : ObservableObject
                 return _uzastopno[s] >= 10;
             }
 
-            if (s.Ime.StartsWith("Opterećenje jezgra ", StringComparison.Ordinal) && dugo(broj >= 99))
+            if (s.Senzor.Jedinica == Jedinica.Procenat && JeJezgro(s.Senzor.Kljuc) && dugo(broj >= 99))
             {
                 Upali($"{s.Ime.Replace("Opterećenje ", "Jezgro ").Replace("jezgra ", "")} na 100 % duže od 10 s (usko grlo)", sada);
                 return;
@@ -568,7 +569,7 @@ public sealed class KanalVm : ObservableObject
         var obrtaji = ventilatori.Where(s => s.Senzor.Jedinica == Jedinica.Obrtaj)
             .OrderBy(s => prvi?.Ovo(s.Indeks) is > 0 ? 0 : 1)   // stable: among the turning ones, the board's order
             .ToList();
-        kanali.Add(new KanalVm($"{Grupa.Hladjenje}|", "Vent.",
+        kanali.Add(new KanalVm($"{Grupa.Hladjenje}|", Tekst.T("Vent."),
             ventilatori.Select(s => s.Uredjaj).FirstOrDefault() ?? "Hlađenje",
             new EkranVm(Grupa.Hladjenje, ventilatori),
             [obrtaji.Count > 0 ? new MeracVm(obrtaji[0], "1") : null, obrtaji.Count > 1 ? new MeracVm(obrtaji[1], "2") : null]));
@@ -591,7 +592,7 @@ public sealed class KanalVm : ObservableObject
             var senzor = d.Detalj.Senzori.FirstOrDefault(s => s.Ime == trazeno);
             return senzor is null ? null : new MeracVm(senzor, (i + 1).ToString());
         }).ToList();
-        return new KanalVm($"{Grupa.Diskovi}|", "Diskovi", GrupaOpis.Naslov(Grupa.Diskovi),
+        return new KanalVm($"{Grupa.Diskovi}|", Tekst.T("Diskovi"), GrupaOpis.Naslov(Grupa.Diskovi),
             diskovi.FirstOrDefault()?.Detalj ?? new EkranVm(Grupa.Diskovi, []), meraci, diskovi)
             { GlavnaVrsta = metar };
     }

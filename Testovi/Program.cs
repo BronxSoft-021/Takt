@@ -22,6 +22,26 @@ Environment.SetEnvironmentVariable("TAKT_KADROVI", "BronxSoftTakt-kadrovi-test-"
 if (args.Length >= 1 && args[0] == "--popis")
     return Popis.Senzora(args.Length >= 2 ? args[1] : Path.Combine(radni, "popis.txt"));
 
+// The sensor list in Serbian and in English, and what differs (a name that merges in one language):
+// Testovi --jezici.
+if (args.Length >= 1 && args[0] == "--jezici")
+{
+    List<string> Spisak(string jezik)
+    {
+        Takt.Tekst.Postavi(jezik);
+        using var izvor = new Takt.Sistem.SlozeniIzvor(new Takt.Sistem.LhmIzvor(), new Takt.Sistem.RamIzvor());
+        return izvor.Senzori.Select(s => $"{s.Kljuc.Tekst} | {s.Uredjaj} | {s.Ime}").ToList();
+    }
+    var sr = Spisak("sr");
+    var en = Spisak("en");
+    Console.WriteLine($"sr: {sr.Count}, en: {en.Count}");
+    var kljuceviEn = en.Select(r => r.Split(" | ")[0]).ToHashSet();
+    foreach (var r in sr.Where(r => !kljuceviEn.Contains(r.Split(" | ")[0]))) Console.WriteLine("samo sr: " + r);
+    var kljuceviSr = sr.Select(r => r.Split(" | ")[0]).ToHashSet();
+    foreach (var r in en.Where(r => !kljuceviSr.Contains(r.Split(" | ")[0]))) Console.WriteLine("samo en: " + r);
+    return 0;
+}
+
 // What holds the graphics card and the processor right now ("Pre igre"): Testovi --pozadina.
 if (args.Length >= 1 && args[0] == "--pozadina")
 {

@@ -23,6 +23,13 @@ public static class Izmene
         new("alfa", "2. 12. 2026.",
         [],
         [
+            "Ispravka: na engleskom je nedostajalo zauzeće VRAM-a (124 senzora umesto 125), a sa njim i lampica za pun VRAM i „VRAM pun“ u izveštaju sesije. Lampica za jezgro na 100 % sada radi i na engleskom.",
+            "Na engleskom su i naslovi kanala „Diskovi“ i „Vent.“ i opis drajvera PawnIO prevedeni.",
+            "Spiskovi „Uvek igra“ i „Nikad igra“ u Podešavanjima imaju uredne oznake sa malim ×, umesto izduženih.",
+        ]),
+        new("alfa", "2. 12. 2026.",
+        [],
+        [
             "Ispravka: „Na početku igre u pozadini“ više ne prikazuje nemoguće količine VRAM-a (Viber „72,2 GB“ na kartici od 8 GB). Windowsov brojač ponekad pogreši, pa se vrednost veća od memorije cele kartice ne prikazuje.",
         ]),
         new("alfa", "1. 12. 2026.",
