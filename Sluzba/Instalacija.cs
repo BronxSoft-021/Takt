@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.ServiceProcess;
 using Microsoft.Win32;
 using Takt;
 using Takt.Sistem;
@@ -81,8 +82,14 @@ public static class Instalacija
         // The service is started before anything else is written to the console (2. 12. 2026: an install stopped
         // right after "sc create" and the service stayed off until it was started by hand).
         int pokrenuta = Sc(["start", Ime]);
-        Dnevnik.Upisi(pokrenuta == 0 ? "Instalacija: usluga upisana i pokrenuta."
-            : $"Instalacija: usluga upisana, ali se nije pokrenula (kod {pokrenuta}); pokreće se sa Windowsom.");
+        if (pokrenuta == 0) pokrenuta = SacekajPokretanje();
+        if (pokrenuta == 0) Dnevnik.Upisi("Instalacija: usluga upisana i pokrenuta.");
+        else
+        {
+            string poruka = $"Usluga je registrovana, ali se nije pokrenula (kod {pokrenuta}).";
+            Dnevnik.Upisi("Instalacija: " + poruka);
+            Console.Error.WriteLine(poruka);
+        }
         Sc(["description", Ime, "Čita senzore kao administrator i služi prozor preko cevi. BronxSoft Takt."], tiho: true);
 
         // The shortcuts and "start with Windows" open the installed Takt from now on, not the developer's dist.
@@ -90,10 +97,27 @@ public static class Instalacija
             NapraviPrecicu(lnk, Prozor);
         PreusmeriPokretanje(Prozor);
 
+        if (pokrenuta != 0) return pokrenuta;
+
         Dnevnik.Upisi("Instalacija: gotova (prečice i pokretanje sa Windowsom pokazuju na instaliran Takt).");
         Console.WriteLine($"Takt je instaliran u {Folder}; prečice na desktopu i u Start meniju otvaraju njega.");
         Console.WriteLine($"Istorija i dnevnik usluge: {PodaciUsluge.Folder}. Podešavanja čita iz: {korisnik}");
         return 0;
+    }
+
+    private static int SacekajPokretanje()
+    {
+        try
+        {
+            using var usluga = new ServiceController(Ime);
+            usluga.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(60));
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Instalacija: čekanje da usluga počne da radi", ex);
+            return 1;
+        }
     }
 
     public static int Ukloni()

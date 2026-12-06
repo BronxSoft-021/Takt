@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Takt.Merenje;
+using Takt.Sistem;
 
 namespace Takt.Vm;
 
@@ -230,7 +231,10 @@ public sealed class SnimacSesije : ObservableObject
     private string? _igra;
     private DateTime _pocetak, _poslednje;
     private double _zbirFps;
-    private int _uzoraka, _zastoji, _vramPun, _jezgroNa100;
+    private int _uzoraka, _zastoji;
+    private double _vramPun, _jezgroNa100;
+    private bool _bioPunVram, _biloPunoJezgro;
+    private Protokol.BrojacZastoja? _brojacZastoja;
     private readonly List<double> _low = [];
     private double? _najCpu, _najGpu, _najHotspot;
     private DateTime? _najCpuKada, _najGpuKada;
@@ -288,13 +292,14 @@ public sealed class SnimacSesije : ObservableObject
 
     /// <summary>Raised when a session ends and is saved; the window says so from the tray.</summary>
     public event Action<IzvestajSesije>? Zavrsena;
+    public event Action<string>? CuvanjeNijeUspelo;
 
     /// <summary>One reading.</summary>
     public void Uzmi(IgraVm igra, IEnumerable<KanalVm> kanali, DateTime sada)
     {
         if (igra.Aktivna && igra.Fps is { } fps)
         {
-            if (_igra is not null && _igra != igra.Ime) Zavrsi_(sada);
+            if (_igra is not null && _igra != igra.Ime) Zavrsi_();
 
             if (_igra is null)
             {
@@ -309,7 +314,7 @@ public sealed class SnimacSesije : ObservableObject
                 var meri = MeriPozadinu;
                 var pid = igra.Pid;
                 _pozadina = Task.Run(() => meri(pid));
-        OnPropertyChanged(nameof(Snima));
+                OnPropertyChanged(nameof(Snima));
             }
 
             _poslednje = sada;
@@ -321,7 +326,8 @@ public sealed class SnimacSesije : ObservableObject
         }
 
         _kandidatOd = null;
-        if (_igra is not null && sada - _poslednje >= Zavrsi) Zavrsi_(sada);
+        _poslednjiUzorak = null;
+        if (_igra is not null && sada - _poslednje >= Zavrsi) Zavrsi_();
     }
 
     private void Dodaj(double fps, IgraVm igra, IEnumerable<KanalVm> kanali, DateTime sada)
@@ -329,8 +335,17 @@ public sealed class SnimacSesije : ObservableObject
         _uzoraka++;
         _zbirFps += fps;
         if (igra.Low1 is { } low) _low.Add(low);
-        _zastoji += igra.PoslednjiZastoji;
+        var brojac = igra.BrojacZastoja;
+        int zastoji = igra.PoslednjiZastoji;
+        if (brojac is not null && _brojacZastoja?.Izvor == brojac.Izvor)
+            zastoji = Math.Max(0, brojac.Ukupno - _brojacZastoja.Ukupno);
+        _brojacZastoja = brojac;
+        _zastoji += zastoji;
         double? gpuTemp = null, cpuTemp = null, vramZauzece = null;
+        bool punoJezgro = false;
+        double sekundi = _poslednjiUzorak is { } pre ? Math.Clamp((sada - pre).TotalSeconds, 0, 10) : 0;
+        if (_bioPunVram) _vramPun += sekundi;
+        if (_biloPunoJezgro) _jezgroNa100 += sekundi;
 
         // Energy: the processor's and the graphics card's power, times the time since the last reading (at most
         // ten seconds - a gap is not counted as if the parts drew power all through it).
@@ -347,7 +362,6 @@ public sealed class SnimacSesije : ObservableObject
         }
         if (snaga is { } vati)
         {
-            double sekundi = _poslednjiUzorak is { } pre ? Math.Clamp((sada - pre).TotalSeconds, 0, 10) : 0;
             _energijaWh += vati * sekundi / 3600;
             _snagaSekundi += sekundi;
             _imaSnagu = true;
@@ -365,51 +379,53 @@ public sealed class SnimacSesije : ObservableObject
                     if (kanal.Jezgra.Where(j => j.Broj is not null).MaxBy(j => j.Broj) is { Broj: { } p } jezgro)
                     {
                         if (p > _najJezgroProcenat) { _najJezgroProcenat = p; _najJezgro = KanalVm.ImeJezgra(jezgro.Ime); }
-                        if (p >= 99) _jezgroNa100++;
+                        punoJezgro |= p >= 99;
                     }
                     break;
 
                 case Grupa.Grafika:
                     gpuTemp = kanal.Desni?.Senzor.Broj;
-                    vramZauzece = senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Zauzeće VRAM"))?.Broj;
+                    vramZauzece = senzori.FirstOrDefault(s => Takt.Tekst.Isto(s.Ime, "Zauzeće VRAM"))?.Broj;
                     if (kanal.Desni?.Senzor.Broj is { } g && (_najGpu is null || g > _najGpu)) { _najGpu = g; _najGpuKada = sada; }
                     if (senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Hotspot"))?.Broj is { } h && (_najHotspot is null || h > _najHotspot)) _najHotspot = h;
-                    if (senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Zauzeće VRAM"))?.Broj >= 95) _vramPun++;
                     break;
             }
         }
 
-        _kriva.Dodaj((sada - _pocetak).TotalSeconds, fps, igra.Low1, gpuTemp, cpuTemp, vramZauzece, igra.PoslednjiZastoji);
+        _bioPunVram = vramZauzece >= 95;
+        _biloPunoJezgro = punoJezgro;
+        _kriva.Dodaj((sada - _pocetak).TotalSeconds, fps, igra.Low1, gpuTemp, cpuTemp, vramZauzece, zastoji);
     }
 
-    private void Zavrsi_(DateTime sada)
+    private void Zavrsi_()
     {
         if (_igra is null) return;
 
+        IzvestajSesije? izvestaj = null;
         var trajanje = _poslednje - _pocetak;
         if (trajanje >= Najkraca && _uzoraka > 0)
         {
-            var izvestaj = new IzvestajSesije(
+            izvestaj = new IzvestajSesije(
                 _igra, _pocetak, trajanje.TotalSeconds,
                 _zbirFps / _uzoraka,
                 IzvestajSesije.Najgorih1Procenat(_low),
                 _zastoji,
                 _najCpu, _najCpuKada, _najGpu, _najGpuKada, _najHotspot,
-                _vramPun, _najJezgro, _najJezgroProcenat, _jezgroNa100,
+                (int)Math.Round(_vramPun), _najJezgro, _najJezgroProcenat, (int)Math.Round(_jezgroNa100),
                 _imaSnagu ? _energijaWh : null,
                 _imaSnagu && _snagaSekundi > 0 ? _energijaWh * 3600 / _snagaSekundi : null,
                 _drajver is { IsCompletedSuccessfully: true } d ? d.Result : null,
                 _kriva.Gotova(),
                 _pozadina is { IsCompletedSuccessfully: true, Result.Length: > 0 } p ? p.Result : null);
-
-            Sacuvaj(izvestaj);
-            Zavrsena?.Invoke(izvestaj);
         }
 
         _igra = null;
         _kandidatOd = null;
         _zbirFps = 0;
-        _uzoraka = _zastoji = _vramPun = _jezgroNa100 = 0;
+        _uzoraka = _zastoji = 0;
+        _vramPun = _jezgroNa100 = 0;
+        _bioPunVram = _biloPunoJezgro = false;
+        _brojacZastoja = null;
         _low.Clear();
         _najCpu = _najGpu = _najHotspot = null;
         _najCpuKada = _najGpuKada = null;
@@ -424,20 +440,35 @@ public sealed class SnimacSesije : ObservableObject
         Pozadina = "";
         Tekst = "";
         OnPropertyChanged(nameof(Snima));
+
+        if (izvestaj is null) return;
+        if (Sacuvaj(izvestaj)) Zavrsena?.Invoke(izvestaj);
+        else CuvanjeNijeUspelo?.Invoke(izvestaj.Igra);
     }
 
-    private void Sacuvaj(IzvestajSesije izvestaj)
+    private bool Sacuvaj(IzvestajSesije izvestaj)
     {
         try
         {
             Directory.CreateDirectory(_folder);
             var ime = string.Concat(izvestaj.Igra.Select(z => Path.GetInvalidFileNameChars().Contains(z) ? '_' : z));
             var fajl = Path.Combine(_folder, $"{izvestaj.Pocetak:yyyy-MM-dd_HH-mm}_{ime}.json");
-            File.WriteAllText(fajl, JsonSerializer.Serialize(izvestaj, new JsonSerializerOptions { WriteIndented = true }));
+            var privremeni = Path.Combine(_folder, $"{Guid.NewGuid():N}.tmp");
+            try
+            {
+                File.WriteAllText(privremeni, JsonSerializer.Serialize(izvestaj, new JsonSerializerOptions { WriteIndented = true }));
+                File.Move(privremeni, fajl, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(privremeni);
+            }
+            return true;
         }
         catch (Exception ex)
         {
             Dnevnik.Greska("Čuvanje sesije", ex);
+            return false;
         }
     }
 

@@ -2,7 +2,7 @@
 ; Pravi se sa "Napravi instalaciju.bat": prvo dist-prenos (sa .NET-om u sebi), pa ova skripta.
 ; Setup nosi sve sto treba: na drugom racunaru ne treba ni .NET ni bilo sta drugo osim PawnIO drajvera.
 
-#define Ver "0.54.122"
+#define Ver "0.54.126"
 
 [Setup]
 AppId={{8E4C1D62-77A5-4B21-9E3C-5A1B7D0F2C64}
@@ -12,12 +12,15 @@ AppVerName=BronxSoft Takt {#Ver}
 AppPublisher=BronxSoft
 AppPublisherURL=https://github.com/BronxSoft-021/Takt
 DefaultDirName={autopf}\BronxSoft Takt
+DisableDirPage=yes
+UsePreviousAppDir=no
+SetupLogging=yes
 DefaultGroupName=BronxSoft Takt
 DisableProgramGroupPage=yes
 UninstallDisplayName=BronxSoft Takt
 UninstallDisplayIcon={app}\Takt.exe
 OutputDir=..\setup
-OutputBaseFilename=Takt-Setup-{#Ver}
+OutputBaseFilename=BronxSoft-Takt-Setup-{#Ver}
 SetupIconFile=..\assets\app.ico
 Compression=lzma2/max
 SolidCompression=yes
@@ -49,8 +52,6 @@ Name: "{group}\Ukloni BronxSoft Takt"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\BronxSoft Takt"; Filename: "{app}\Takt.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-; The service is registered by the program itself (sc create, ACLs on its data folder, the user's settings path).
-Filename: "{app}\TaktSluzba.exe"; Parameters: "--instaliraj --korisnik ""{userappdata}\BronxSoft Takt"""; StatusMsg: "Registrujem uslugu nadzora..."; Flags: runhidden waituntilterminated; Tasks: usluga
 ; PawnIO is a separate, free download and is not ours to hand out: the Setup only opens the page, and only if it
 ; is missing. Without it the program still runs, with fewer sensors, and says so.
 Filename: "https://pawnio.eu"; Description: "Otvori pawnio.eu - PawnIO drajver za temperaturu procesora i ventilatore"; Flags: postinstall shellexec nowait skipifsilent unchecked; Check: not ImaPawnIo
@@ -65,16 +66,50 @@ Filename: "{app}\TaktSluzba.exe"; Parameters: "--ukloni"; RunOnceId: "UkloniUslu
 Type: dirifempty; Name: "{app}"
 
 [Code]
+var
+  KodUsluge: Integer;
+
 function ImaPawnIo(): Boolean;
 begin
   Result := RegKeyExists(HKLM64, 'SYSTEM\CurrentControlSet\Services\PawnIO')
          or RegKeyExists(HKLM32, 'SYSTEM\CurrentControlSet\Services\PawnIO');
 end;
 
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if CompareText(RemoveBackslashUnlessRoot(WizardDirValue), ExpandConstant('{autopf}\BronxSoft Takt')) <> 0 then
+    Result := 'Takt i usluga se instaliraju zajedno u ' + ExpandConstant('{autopf}\BronxSoft Takt') + '.';
+end;
+
+function GetCustomSetupExitCode(): Integer;
+begin
+  Result := KodUsluge;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Kod: Integer;
 begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('usluga') then
+  begin
+    if not Exec(ExpandConstant('{app}\TaktSluzba.exe'),
+        ExpandConstant('--instaliraj --korisnik "{userappdata}\BronxSoft Takt"'),
+        ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Kod) then
+    begin
+      Log('Pokretanje registracije usluge nije uspelo. Windows kod: ' + IntToStr(Kod));
+      KodUsluge := 20;
+    end
+    else if Kod <> 0 then
+    begin
+      Log('Registracija ili pokretanje usluge nije uspelo. Izlazni kod: ' + IntToStr(Kod));
+      KodUsluge := 20;
+    end;
+    if (KodUsluge <> 0) and not WizardSilent then
+      SuppressibleMsgBox('Takt je kopiran, ali usluga nadzora nije mogla da se registruje ili pokrene. ' +
+        'Proveri dnevnik pre ponovne instalacije.', mbError, MB_OK, IDOK);
+  end;
+
   if CurStep <> ssInstall then Exit;
 
   { An older Takt and its service hold their files open: stop them before Setup replaces anything, or the copy

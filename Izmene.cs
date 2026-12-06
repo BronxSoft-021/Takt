@@ -37,6 +37,13 @@ public static partial class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("alfa", "6. 12. 2026.", [],
+        [
+            "Izveštaj o igri meri trajanje visokog opterećenja u sekundama i koristi zbirni brojač zastoja.",
+            "Takt prijavljuje neuspešno čuvanje izveštaja o igri.",
+            "Instalater stavlja Takt i uslugu u isti folder u Program Files.",
+            "Instalater čeka da se usluga pokrene i prijavljuje grešku ako ne uspe.",
+        ]),
         new("alfa", "2. 12. 2026.",
         [
             "**„Šta je novo“ na klik na verziju** dole desno: istorija se otvara preko prozora i zatvara sa ×, Esc ili klikom pored nje. U Podešavanjima je umesto cele istorije veza „Šta je novo →“.",

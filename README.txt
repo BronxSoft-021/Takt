@@ -1,3 +1,12 @@
+BronxSoft Takt 0.54.126 alfa
+6. 12. 2026.
+
+DORADE
+- Izvestaj meri trajanje opterecenja u sekundama i koristi zbirni brojac zastoja.
+- Takt prijavljuje gresku ako izvestaj nije sacuvan.
+- Takt i usluga se instaliraju u isti folder u Program Files.
+- Instalater ceka da se usluga pokrene i prijavljuje gresku pri pokretanju.
+
 BronxSoft Takt 0.54.122 alfa
 2. 12. 2026.
 

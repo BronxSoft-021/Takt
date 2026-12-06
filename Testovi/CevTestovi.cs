@@ -12,7 +12,14 @@ public static class CevTestovi
         Proveri.Da(cev is not null, "cev je napravljena");
 
         using var klijent = new NamedPipeClientStream(".", Cev.Ime, PipeDirection.In);
-        klijent.Connect(2000);
+        try
+        {
+            klijent.Connect(2000);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new InvalidOperationException("Windows je odbio pristup testnoj cevi sa Taktovim dozvolama.", ex);
+        }
         Proveri.Da(klijent.IsConnected, "klijent se povezao");
 
         // The server has to see the client too, or nobody could ever send anything.

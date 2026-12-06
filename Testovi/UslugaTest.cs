@@ -12,6 +12,7 @@ public static class UslugaTest
 {
     public static async Task Posluzuje()
     {
+        await CevTestovi.PraviIPusta();
         var podesavanja = new Podesavanja { Osvezavanje = 1, Istorija = true, IstorijaDana = 1 };
         using var motor = new UsluzniMotor(podesavanja, pisiIstoriju: true, svakihUzoraka: 2);
         motor.Pokreni();

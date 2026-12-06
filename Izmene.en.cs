@@ -9,6 +9,12 @@ public static partial class Izmene
 {
     private static readonly (string[] Nove, string[] Dorade)[] PoEngleski =
     [
+        ([], [
+            "Game reports measure time under heavy load in seconds and use a cumulative stall counter.",
+            "Takt reports when a game report could not be saved.",
+            "The installer puts Takt and its service in the same folder under Program Files.",
+            "The installer waits for the service to start and reports a startup failure.",
+        ]),
         ([
             "**“What is new” on a click on the version** at the bottom right: the history opens over the window and closes with ×, Esc or a click beside it. In Settings a “What is new →” link replaces the whole history.",
         ], [

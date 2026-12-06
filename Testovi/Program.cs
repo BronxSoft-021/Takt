@@ -67,11 +67,13 @@ if (args.Length >= 2 && args[0] == "--prebaci")
 if (args.Length >= 1 && args[0] == "--zdravlje")
     return ZdravljeIspis.Pokreni();
 
-var filter = args.FirstOrDefault();
+bool windows = args.FirstOrDefault() == "--windows";
+var filter = windows ? args.ElementAtOrDefault(1) : args.FirstOrDefault();
 int pali = 0, ukupno = 0;
 
 foreach (var (ime, test) in Spisak.Svi)
 {
+    if (windows && !Spisak.WindowsIntegracije.Contains(test)) continue;
     if (filter != null && !ime.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
     ukupno++;
     try

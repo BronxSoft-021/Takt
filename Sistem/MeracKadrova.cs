@@ -59,6 +59,9 @@ public sealed class MeracKadrova : IDisposable
         public readonly Queue<double> Kadrovi = new();      // time of each frame, ms, last ~10 s
         public string Ime = "";
         public string? Putanja;
+        public readonly Guid IzvorZastoja = Guid.NewGuid();
+        public double ZastojiObradjeniDo = double.NegativeInfinity;
+        public int UkupnoZastoja;
     }
 
     public void Pokreni()
@@ -127,6 +130,12 @@ public sealed class MeracKadrova : IDisposable
             try
             {
                 _sesija = NovaSesija();
+                lock (_brava)
+                {
+                    _procesi.Clear();
+                    _poslednjiDogadjaj = 0;
+                    _odPoslednjeg.Reset();
+                }
                 _nestala = false;
                 Ponovo++;
                 Dnevnik.Upisi("Kadrovi: merenje FPS-a ponovo radi.");
@@ -235,7 +244,11 @@ public sealed class MeracKadrova : IDisposable
                 if (sekunda.Length == 0) continue;
 
                 if (proces.Ime.Length == 0) (proces.Ime, proces.Putanja) = Ime(pid);
-                rezultat.Add(Izracunaj(pid, proces.Ime, proces.Putanja, kadrovi, sekunda));
+                var igra = Izracunaj(pid, proces.Ime, proces.Putanja, kadrovi, sekunda,
+                    proces.ZastojiObradjeniDo, out int noviZastoji);
+                proces.ZastojiObradjeniDo = kraj;
+                proces.UkupnoZastoja += noviZastoji;
+                rezultat.Add(igra with { Brojac = new(proces.IzvorZastoja, proces.UkupnoZastoja) });
             }
         }
 
@@ -266,8 +279,13 @@ public sealed class MeracKadrova : IDisposable
     /// last ten seconds (the frame time only 1 % of frames were slower than, as FPS), and stutters - frames more
     /// than 2,5 times the median and longer than 50 ms. Public for a test.
     /// </summary>
-    public static Protokol.Igra Izracunaj(int pid, string ime, string? putanja, double[] kadrovi, double[] sekunda)
+    public static Protokol.Igra Izracunaj(int pid, string ime, string? putanja, double[] kadrovi, double[] sekunda) =>
+        Izracunaj(pid, ime, putanja, kadrovi, sekunda, double.PositiveInfinity, out _);
+
+    private static Protokol.Igra Izracunaj(int pid, string ime, string? putanja, double[] kadrovi, double[] sekunda,
+        double brojanoDo, out int noviZastoji)
     {
+        noviZastoji = 0;
         var razmaci = new List<double>(kadrovi.Length);
         for (int i = 1; i < kadrovi.Length; i++) razmaci.Add(kadrovi[i] - kadrovi[i - 1]);
 
@@ -287,7 +305,10 @@ public sealed class MeracKadrova : IDisposable
             low1 = p99 > 0 ? 1000 / p99 : 0;
 
             double medijana = sortirano[sortirano.Length / 2];
-            zastoji = razmaciSekunde.Count(r => r > 50 && r > medijana * 2.5);
+            double granica = Math.Max(50, medijana * 2.5);
+            zastoji = razmaciSekunde.Count(r => r > granica);
+            for (int i = razmaci.Count - 1; i >= 0 && kadrovi[i + 1] > brojanoDo; i--)
+                if (razmaci[i] > granica) noviZastoji++;
         }
 
         return new Protokol.Igra(pid, ime, putanja, sekunda.Length, Math.Round(prosek, 2), Math.Round(najduzi, 2),

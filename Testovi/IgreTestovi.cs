@@ -7,6 +7,57 @@ namespace Takt.Testovi;
 /// <summary>Frames, the game on screen, the session report and the clip light.</summary>
 public static class IgreTestovi
 {
+    public static Task SesijaIntervalIUpis()
+    {
+        var senzori = new List<SenzorVm>
+        {
+            new(new Senzor(new SenzorKljuc(Grupa.Procesor, "CPU", "Opterećenje jezgra 1"), Jedinica.Procenat), 0, new Prsten(4)),
+            new(new Senzor(new SenzorKljuc(Grupa.Grafika, "GPU", "Zauzeće VRAM"), Jedinica.Procenat), 1, new Prsten(4)),
+        };
+        var kanali = KanalVm.Napravi(senzori);
+        var pocetak = new DateTime(2026, 12, 1, 20, 0, 0);
+        double?[] vrednosti = [100, 99];
+        foreach (var kanal in kanali)
+            kanal.Osvezi(new Snimak(pocetak, vrednosti), vrednosti, vrednosti, pocetak);
+
+        var uzorak = new Protokol.Igra(7, "Probna igra", null, 60, 17, 20, 50, 0);
+        var izvor = Guid.NewGuid();
+        void Snimi(SnimacSesije snimac, int perioda)
+        {
+            var igra = new IgraVm();
+            for (int s = 0; s <= 70; s += perioda)
+            {
+                igra.Postavi(uzorak with { Brojac = new(izvor, s / 5 * 2) });
+                snimac.Uzmi(igra, kanali, pocetak.AddSeconds(s));
+            }
+            igra.Postavi(null);
+            snimac.Uzmi(igra, kanali, pocetak.AddSeconds(85));
+        }
+
+        foreach (int perioda in new[] { 1, 2, 5 })
+        {
+            var snimac = new SnimacSesije(Spisak.NoviFajl($"sesije-interval-{perioda}"))
+                { CitajDrajver = () => null, MeriPozadinu = _ => "" };
+            Snimi(snimac, perioda);
+            var izvestaj = snimac.Ucitaj().Single();
+            Proveri.Jednako(60, izvestaj.VramPunSekundi, $"VRAM sekunde sa intervalom {perioda}");
+            Proveri.Jednako(60, izvestaj.JezgroNa100Sekundi, $"CPU sekunde sa intervalom {perioda}");
+            Proveri.Jednako(24, izvestaj.Zastoji, $"zastoji sa intervalom {perioda}");
+            Proveri.Jednako(izvestaj.Zastoji, izvestaj.Kriva!.Zastoji.Sum(), "krivulja i ukupan broj zastoja se slažu");
+        }
+
+        var zauzetaPutanja = Spisak.NoviFajl("sesija-bez-upisa");
+        File.WriteAllText(zauzetaPutanja, "fajl na putanji foldera");
+        var neuspesan = new SnimacSesije(zauzetaPutanja) { CitajDrajver = () => null, MeriPozadinu = _ => "" };
+        bool sacuvana = false;
+        string? greska = null;
+        neuspesan.Zavrsena += _ => sacuvana = true;
+        neuspesan.CuvanjeNijeUspelo += ime => greska = ime;
+        Snimi(neuspesan, 5);
+        Proveri.Da(!sacuvana && !neuspesan.Snima && greska == uzorak.Ime, "neuspešan upis završava snimanje i prijavljuje grešku");
+        return Task.CompletedTask;
+    }
+
     /// <summary>
     /// Ten seconds at 60 FPS with nine 80 ms frames, one of them in the last second: 60 FPS, one stall now, and
     /// a 1 % low far below the average (nine of ~590 frames is more than 1 %). One slow frame alone would not move
@@ -24,6 +75,10 @@ public static class IgreTestovi
         }
 
         var igra = merac.Stanje(sada: t).Single();
+        Proveri.Jednako(9, igra.Brojac!.Ukupno, "brojač vidi i zastoje pre poslednje sekunde");
+        Proveri.Jednako(igra.Brojac, merac.Stanje(sada: t).Single().Brojac, "isto očitavanje ne dodaje zastoje");
+        Proveri.Jednako(igra.Brojac, Protokol.Citaj(Protokol.Igre([igra]))!.Igre!.Single().Brojac,
+            "brojač prolazi kroz protokol");
         Proveri.Da(igra.Fps is >= 56 and <= 61, $"oko 60 kadrova u poslednjoj sekundi (dobijeno {igra.Fps})");
         Proveri.Blizu(80, igra.NajviseMs, 0.5, "najduži kadar je onaj od 80 ms");
         Proveri.Jednako(1, igra.Zastoji, "jedan kadar od 80 ms u poslednjoj sekundi je zastoj");

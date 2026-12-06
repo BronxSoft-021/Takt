@@ -29,7 +29,9 @@ public static class Protokol
     /// last ten seconds) and how many frames were stalls - far longer than the frames around them.
     /// </summary>
     public sealed record Igra(int Pid, string Ime, string? Putanja, double Fps, double ProsekMs, double NajviseMs,
-        double Low1, int Zastoji);
+        double Low1, int Zastoji, BrojacZastoja? Brojac = null);
+
+    public sealed record BrojacZastoja(Guid Izvor, int Ukupno);
 
     /// <summary>
     /// Whether frame counting works (2. 12. 2026): the session is alive, and how many seconds ago the last event

@@ -65,6 +65,7 @@ public sealed class IgraVm : ObservableObject
 
     /// <summary>Frames that stalled in the last second, as the service counted them.</summary>
     public int PoslednjiZastoji { get; private set; }
+    public Protokol.BrojacZastoja? BrojacZastoja { get; private set; }
 
     /// <summary>"2 zastoja u poslednjih 60 s", or "bez zastoja" when the game runs smooth.</summary>
     public string ZastojiTekst
@@ -128,6 +129,7 @@ public sealed class IgraVm : ObservableObject
         Frametime.Dodaj(igra.NajviseMs > 0 ? igra.NajviseMs : null);
 
         PoslednjiZastoji = igra.Zastoji;
+        BrojacZastoja = igra.Brojac;
         _zastoji.Enqueue(igra.Zastoji);
         while (_zastoji.Count > 60) _zastoji.Dequeue();
 

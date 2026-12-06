@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Takt.Podaci;
 using Takt.Sistem;
 using TaktSluzba;
@@ -41,30 +43,46 @@ public static class BezbednostTestovi
     }
 
     /// <summary>A junction planted where the service writes is removed as a link; its target is not touched.</summary>
-    public static Task FolderBezVeze()
+    public static async Task FolderBezVeze()
     {
         var meta = Spisak.NoviFajl("meta");
         var podaci = Spisak.NoviFajl("podaci-usluge");
         Directory.CreateDirectory(meta);
         File.WriteAllText(Path.Combine(meta, "vazno.txt"), "ne dirati");
 
-        var mklink = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{podaci}\" \"{meta}\"")
+        using var mklink = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{podaci}\" \"{meta}\"")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
         })!;
-        mklink.WaitForExit();
-        Proveri.Da(new DirectoryInfo(podaci).Attributes.HasFlag(FileAttributes.ReparsePoint), "veza je napravljena");
+        var izlaz = mklink.StandardOutput.ReadToEndAsync();
+        var greska = mklink.StandardError.ReadToEndAsync();
+        await mklink.WaitForExitAsync();
+        Proveri.Da(mklink.ExitCode == 0, $"mklink nije napravio vezu (kod {mklink.ExitCode}): {(await izlaz + await greska).Trim()}");
+        var veza = new DirectoryInfo(podaci);
+        Proveri.Da(veza.Exists && veza.Attributes.HasFlag(FileAttributes.ReparsePoint), "veza je napravljena");
 
         Proveri.Da(PodaciUsluge.Ocisti(podaci), "veza je prepoznata i uklonjena");
         Proveri.Da(!new DirectoryInfo(podaci).Attributes.HasFlag(FileAttributes.ReparsePoint), "sada je pravi folder");
         Proveri.Da(File.Exists(Path.Combine(meta, "vazno.txt")), "meta veze je netaknuta");
         Proveri.Da(!File.Exists(Path.Combine(podaci, "vazno.txt")), "u novom folderu nema ničeg tuđeg");
 
-        // A folder somebody else made first (here: this user, not the system or the administrators) goes too.
         var tudji = Spisak.NoviFajl("tudji-folder");
-        Directory.CreateDirectory(tudji);
+        var tudjiFolder = Directory.CreateDirectory(tudji);
+        // An elevated process can create folders owned by Administrators. Give this fixture an individual owner.
+        using var identitet = WindowsIdentity.GetCurrent();
+        var korisnik = identitet.User ?? throw new InvalidOperationException("Windows nije vratio SID korisnika.");
+        var vlasnistvo = tudjiFolder.GetAccessControl(AccessControlSections.Owner);
+        if (!korisnik.Equals(vlasnistvo.GetOwner(typeof(SecurityIdentifier))))
+        {
+            vlasnistvo.SetOwner(korisnik);
+            tudjiFolder.SetAccessControl(vlasnistvo);
+        }
+        var vlasnik = tudjiFolder.GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier));
+        Proveri.Jednako(korisnik, vlasnik as SecurityIdentifier, "testni folder pripada korisničkom nalogu");
+
         File.WriteAllText(Path.Combine(tudji, "podmetnuto.db"), "x");
         Proveri.Da(PodaciUsluge.Ocisti(tudji), "tuđi folder se pravi iznova");
         Proveri.Da(!File.Exists(Path.Combine(tudji, "podmetnuto.db")), "sa njim i ono što je podmetnuto");
@@ -72,7 +90,6 @@ public static class BezbednostTestovi
         Proveri.Da(PodaciUsluge.Folder.StartsWith(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), StringComparison.OrdinalIgnoreCase),
             "podaci usluge su u ProgramData, ne u korisnikovom folderu");
-        return Task.CompletedTask;
     }
 
     /// <summary>The service follows "Čuvaj istoriju" and "Obriši istoriju" from the user's settings.</summary>

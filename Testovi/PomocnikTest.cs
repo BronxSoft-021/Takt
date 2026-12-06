@@ -13,6 +13,7 @@ public static class PomocnikTest
 {
     public static async Task Cev()
     {
+        await CevTestovi.PraviIPusta();
         var exe = Path.Combine(AppContext.BaseDirectory, "Takt.exe");
         Proveri.Da(File.Exists(exe), "Takt.exe nije u folderu testova");
 

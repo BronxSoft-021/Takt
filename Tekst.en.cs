@@ -367,6 +367,8 @@ public static class TekstEngleski
         ["{0} zastoja u poslednjih 60 s"] = "{0} stalls in the last 60 s",
 
         // ---- A game session (SnimacSesije) ----
+        ["Sesija: {0}"] = "Session: {0}",
+        ["Čuvanje izveštaja nije uspelo. Detalji su u dnevniku."] = "The report could not be saved. See the log for details.",
         ["snima sesiju {0}"] = "recording session {0}",
         ["Trajanje: {0}, od {1}"] = "Duration: {0}, from {1}",
         ["Prosečno {0} FPS, 1% low {1} FPS"] = "Average {0} FPS, 1% low {1} FPS",

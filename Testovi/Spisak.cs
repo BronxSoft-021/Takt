@@ -8,6 +8,16 @@ public static class Spisak
 
     public static string NoviFajl(string ime) => Path.Combine(Radni, ime);
 
+    public static readonly HashSet<Func<Task>> WindowsIntegracije =
+    [
+        PultTestovi.BrojaciWindowsa,
+        CevTestovi.PraviIPusta,
+        PokretanjeTest.UpisiProcitajObrisi,
+        PomocnikTest.Cev,
+        UslugaTest.Posluzuje,
+        BezbednostTestovi.FolderBezVeze,
+    ];
+
     public static readonly (string Ime, Func<Task> Test)[] Svi =
     [
         ("prsten: red, punjenje i prepisivanje", PrstenTestovi.Red),
@@ -85,6 +95,7 @@ public static class Spisak
         ("igre: koja je igra (prvi plan, Takt, pregledač)", IgreTestovi.Birac),
         ("igre: „Ovo je igra“ i spisak u podešavanjima", IgreTestovi.OvoJeIgra),
         ("sesije: struja, cena i drajver", IgreTestovi.SesijaStruja),
+        ("sesije: intervali očitavanja, zastoji i neuspešan upis", IgreTestovi.SesijaIntervalIUpis),
         ("sesije: ista igra kroz vreme", IgreTestovi.PoredjenjeSesija),
         ("sesije: kriva kroz vreme i pozadina", IgreTestovi.KrivaSesije),
         ("igre: programi u pozadini", IgreTestovi.PozadinaIgre),

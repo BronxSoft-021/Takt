@@ -148,6 +148,8 @@ public partial class App : Application
         {
             _vm.Sesija.Zavrsena += izvestaj =>
                 _traka?.Reci($"Sesija: {izvestaj.Igra}", izvestaj.Kratko + ". Ceo izveštaj je pod „Sesije“.");
+            _vm.Sesija.CuvanjeNijeUspelo += igra =>
+                _traka?.Reci(Tekst.P("Sesija: {0}", igra), Tekst.T("Čuvanje izveštaja nije uspelo. Detalji su u dnevniku."));
             _vm.KadroviNeRade += opis => _traka?.Reci("BronxSoft Takt", opis);
         }
         _prozor = new GlavniProzor { DataContext = _vm };
