@@ -10,6 +10,8 @@ public static class TekstEngleski
 
     private static readonly Dictionary<string, string> Recnik = new(StringComparer.Ordinal)
     {
+        ["Prikaz na zahtev"] = "On-demand display",
+        ["Prikaži FPS, temperaturu grafike i VRAM na pet sekundi."] = "Show FPS, GPU temperature and VRAM for five seconds.",
         // ---- Groups: titles and descriptions (GrupaOpis) ----
         ["Procesor"] = "Processor",
         ["Grafička karta"] = "Graphics card",

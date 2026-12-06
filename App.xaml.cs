@@ -11,6 +11,7 @@ public partial class App : Application
 {
     private ProzorVm? _vm;
     private GlavniProzor? _prozor;
+    private BrziPrikaz? _brziPrikaz;
     private Traka? _traka;
     private JedanPrimerak? _primerak;
     private bool _izlazim;
@@ -103,7 +104,20 @@ public partial class App : Application
                 ? "Windows se gasi ili restartuje" : "odjava korisnika");
         }
 
-        NapraviTraku();
+        bool precicaRadi = false;
+        if (!_testniRad)
+        {
+            try
+            {
+                _brziPrikaz = new BrziPrikaz();
+                precicaRadi = _brziPrikaz.RegistrujPrecicu(PrikaziNaZahtev);
+            }
+            catch (Exception ex)
+            {
+                Dnevnik.Greska("Prikaz na zahtev", ex);
+            }
+        }
+        NapraviTraku(precicaRadi);
 
         if (!uTraci || _traka is null) NapraviProzor();
         else if (Takt.Sistem.Podesavanja.Ucitaj().ScenaSaIgre)
@@ -166,14 +180,28 @@ public partial class App : Application
         if (prikazi) _prozor.Show();
     }
 
-    private void NapraviTraku()
+    internal void PrikaziNaZahtev()
+    {
+        if (_izlazim || Dispatcher.HasShutdownStarted) return;
+
+        if (_vm is null)
+        {
+            NapraviProzor(prikazi: false);
+            _ = _vm!.PokreniAsync();
+        }
+
+        (_brziPrikaz ??= new BrziPrikaz()).Prikazi(_vm!);
+    }
+
+    private void NapraviTraku(bool precicaRadi)
     {
         if (_testniRad) return;
 
         try
         {
-            _traka = new Traka(Izmene.Trenutna.Oznaka);
+            _traka = new Traka(Izmene.Trenutna.Oznaka, precicaRadi ? BrziPrikaz.Precica : "");
             _traka.Otvori += () => IzTrake(OtvoriProzor);
+            _traka.PrikazNaZahtev += () => IzTrake(PrikaziNaZahtev);
             _traka.Podesavanja += () => IzTrake(() =>
             {
                 OtvoriProzor();

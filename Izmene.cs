@@ -37,6 +37,10 @@ public static partial class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("alfa", "6. 12. 2026.",
+        [
+            "**Prikaz na zahtev** (Ctrl+Shift+F10): FPS, 1% low, temperatura grafike i zauzeće VRAM-a na pet sekundi na vrhu aktivnog monitora. Panel propušta klikove i može da se otvori iz prozora ili iz menija pored sata.",
+        ], []),
         new("alfa", "6. 12. 2026.", [],
         [
             "Izveštaj o igri meri trajanje visokog opterećenja u sekundama i koristi zbirni brojač zastoja.",

@@ -12,12 +12,14 @@ public sealed class Traka : IDisposable
 {
     private readonly NotifyIcon _ikona;
 
-    public Traka(string verzija)
+    public Traka(string verzija, string precicaPrikaza)
     {
         var meni = new ContextMenuStrip();
 
         var otvori = new ToolStripMenuItem(Tekst.T("Otvori Takt")) { Font = new Font(meni.Font, System.Drawing.FontStyle.Bold) };
         otvori.Click += (_, _) => Otvori?.Invoke();
+        var prikaz = new ToolStripMenuItem(Tekst.T("Prikaz na zahtev")) { ShortcutKeyDisplayString = precicaPrikaza };
+        prikaz.Click += (_, _) => PrikazNaZahtev?.Invoke();
 
         var podesavanja = new ToolStripMenuItem(Tekst.T("Podešavanja"));
         podesavanja.Click += (_, _) => Podesavanja?.Invoke();
@@ -25,7 +27,7 @@ public sealed class Traka : IDisposable
         var izlaz = new ToolStripMenuItem(Tekst.T("Izlaz"));
         izlaz.Click += (_, _) => Izlaz?.Invoke();
 
-        meni.Items.AddRange([otvori, podesavanja, new ToolStripSeparator(), izlaz]);
+        meni.Items.AddRange([otvori, prikaz, podesavanja, new ToolStripSeparator(), izlaz]);
 
         _ikona = new NotifyIcon
         {
@@ -38,6 +40,7 @@ public sealed class Traka : IDisposable
     }
 
     public event Action? Otvori;
+    public event Action? PrikazNaZahtev;
     public event Action? Podesavanja;
     public event Action? Izlaz;
 

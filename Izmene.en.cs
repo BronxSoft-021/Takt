@@ -9,6 +9,9 @@ public static partial class Izmene
 {
     private static readonly (string[] Nove, string[] Dorade)[] PoEngleski =
     [
+        ([
+            "**On-demand display** (Ctrl+Shift+F10): FPS, 1% low, GPU temperature and VRAM usage appear for five seconds at the top of the active display. The panel passes clicks through and can also be opened from the main window or the system tray menu.",
+        ], []),
         ([], [
             "Game reports measure time under heavy load in seconds and use a cumulative stall counter.",
             "Takt reports when a game report could not be saved.",

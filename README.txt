@@ -1,3 +1,10 @@
+BronxSoft Takt 0.55.126 alfa
+6. 12. 2026.
+
+NOVO
+- Prikaz na zahtev (Ctrl+Shift+F10) pokazuje FPS, 1% low, temperaturu grafike i VRAM na pet sekundi.
+- Panel propusta klikove, a otvara se i iz prozora ili menija pored sata.
+
 BronxSoft Takt 0.54.126 alfa
 6. 12. 2026.
 

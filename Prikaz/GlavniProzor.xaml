@@ -189,6 +189,9 @@
                             ToolTip="{prikaz:T 'Izveštaji o odigranim sesijama: trajanje, FPS, zastoji, temperature'}" />
                     <Button Style="{StaticResource DugmeTamno}" Margin="6,0,0,0" Content="{prikaz:T 'Scena  F1'}" Click="NaScenu"
                             ToolTip="{prikaz:T 'Veliki pult preko celog ekrana, za drugi monitor dok igraš (F1 ili F11, Esc izlazi)'}" />
+                    <Button Style="{StaticResource DugmeTiho}" Margin="6,0,0,0"
+                            Content="{prikaz:T 'Prikaz na zahtev'}" Click="NaPrikazNaZahtev"
+                            ToolTip="{prikaz:T 'Prikaži FPS, temperaturu grafike i VRAM na pet sekundi.'}" />
                     <Button x:Name="DugmePodesavanja" Margin="8,0,0,0" Width="32"
                             Padding="0" ToolTip="{prikaz:T 'Podešavanja'}" Click="NaPodesavanja">
                         <Button.Style>

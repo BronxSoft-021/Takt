@@ -177,6 +177,11 @@ public partial class GlavniProzor : Window
 
     private void NaSesije(object sender, RoutedEventArgs e) => Vm?.PrikaziSesije();
 
+    private void NaPrikazNaZahtev(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app) app.PrikaziNaZahtev();
+    }
+
     private void NaPodesavanja(object sender, RoutedEventArgs e) => Vm?.PreklopiPodesavanja();
 
     private void NaPomocnika(object sender, RoutedEventArgs e) => _ = Vm?.UkljuciPomocnikaAsync();
