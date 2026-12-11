@@ -1,3 +1,17 @@
+BronxSoft Takt 1.0.58.130.1211.2026
+11. 12. 2026.
+
+NOVO
+- Takt 1.0: program je izasao iz alfe. Verzija se pise kao 1.0.Y.Z.MMDD.GGGG (nove stvari, dorade, datum izdanja).
+- Pomoc: dugme "?" u zaglavlju (i "Pomoc ->" u Podesavanjima) objasnjava ceo program, na srpskom i engleskom.
+- Instalacija na engleskom i srpskom: Setup na pocetku pita za jezik.
+
+DORADE
+- Engleski dovrsen: dugme za potpuni nadzor, ucitavanje, Scena, balon posle igre, probni podaci, rpm, datumi.
+- Ispravka: na engleskom je pisalo "1 sessions" i "21 sensor"; broj i imenica se sada slazu.
+- Ispravka: probni podaci na engleskom delili su procesor na dva kanala.
+- Podesavanja, Drajver: uz stanje PawnIO drajvera pise i njegova verzija; dugme pawnio.eu je uvek tu.
+
 BronxSoft Takt 0.55.126 alfa
 6. 12. 2026.
 

@@ -64,6 +64,12 @@ public static class Slike
             Sacuvaj(prozor, Path.Combine(folder, "Izmene.png"));
             vm.IzmeneOtvorene = false;
 
+            // "Help", opened from the "?" in the header.
+            vm.PomocOtvorena = true;
+            await Task.Delay(400);
+            Sacuvaj(prozor, Path.Combine(folder, "Pomoc.png"));
+            vm.PomocOtvorena = false;
+
             // The Scene, as on the second screen (the window is maximized on the screen it is on).
             vm.Scena = true;
             await Task.Delay(1200);
@@ -76,6 +82,9 @@ public static class Slike
         }
         finally
         {
+            // What was asked for in English and is missing from the table (empty file = nothing missing).
+            if (Takt.Tekst.JeEngleski && Directory.Exists(folder))
+                File.WriteAllLines(Path.Combine(folder, "neprevedeno.txt"), Takt.Tekst.Promasaji.Keys.Order());
             Application.Current.Shutdown();
         }
     }

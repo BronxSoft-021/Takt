@@ -105,6 +105,8 @@ public static class Spisak
         ("igre: igra ne nestaje posle tri sekunde", IgreTestovi.NeNestaje),
         ("pult: clip lampica se pali i ostaje do klika", IgreTestovi.Clip),
         ("izmene: broj verzije se poklapa sa Takt.csproj", IzmeneTestovi.Verzija),
+        ("pomoć: svaki red ima srpski i engleski", IzmeneTestovi.Pomoc),
+        ("prevod: broj i imenica se slažu na oba jezika", IzmeneTestovi.Mnozina),
         ("mašina: nema nijednog senzora", RazneMasine.NemaSenzora),
         ("mašina: samo procenti (bez drajvera)", RazneMasine.SamoProcenti),
         ("mašina: 32 niti u pultu", RazneMasine.TridesetDvaJezgra),

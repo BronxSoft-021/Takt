@@ -10,6 +10,16 @@ public static partial class Izmene
     private static readonly (string[] Nove, string[] Dorade)[] PoEngleski =
     [
         ([
+            "**Takt 1.0**: the program is out of alpha. The version is now written as 1.0.Y.Z.MMDD.YYYY: Y counts every new thing since the start, Z every polish, and the release date comes last.",
+            "**Help**: the “?” button in the header (and the “Help →” link in Settings) explains the console, the clip lights, the Scene, FPS and games, sessions, the on-demand display, full monitoring, the tray, the keys and the data.",
+            "**Setup in English and Serbian**: the Setup asks for a language first, and its choices and messages follow it.",
+        ], [
+            "English is complete: the “Enable full monitoring” button, “Loading sensors…”, the Scene's title, the average frame under the FPS, the balloon after a game, the sample data (device, sensor and game names), rpm instead of o/min and dates written the English way (“2 Dec”).",
+            "Fix: English said “1 sessions” and “21 sensor”. The number and the noun now agree in both languages (sessions, games, drives, sensors, stalls).",
+            "Fix: in the sample data in English the processor was split into two channels (CPU 1 and CPU 2).",
+            "Settings, Driver: the PawnIO driver's state shows its version too, and the “Open pawnio.eu” button is always there. The service and the helper write the driver's version to the log.",
+        ]),
+        ([
             "**On-demand display** (Ctrl+Shift+F10): FPS, 1% low, GPU temperature and VRAM usage appear for five seconds at the top of the active display. The panel passes clicks through and can also be opened from the main window or the system tray menu.",
         ], []),
         ([], [

@@ -78,8 +78,9 @@ public sealed class EkranVm : ObservableObject
     }
 
     public string SkriveniTekst => SviSenzori
-        ? "Sakrij senzore bez vrednosti"
-        : Tekst.P(BezVrednosti % 10 == 1 && BezVrednosti % 100 != 11 ? "Još {0} senzor bez vrednosti" : "Još {0} senzora bez vrednosti", BezVrednosti);
+        ? Tekst.T("Sakrij senzore bez vrednosti")
+        : Tekst.Broj(BezVrednosti, "Još {0} senzor bez vrednosti", "Još {0} senzora bez vrednosti", "Još {0} senzora bez vrednosti",
+            "{0} sensor without a value", "{0} sensors without a value");
 
     private bool Prikazati(object stavka) =>
         _sviSenzori || stavka is not SenzorVm senzor || (senzor.ImaloVrednost && !senzor.Mrtav)

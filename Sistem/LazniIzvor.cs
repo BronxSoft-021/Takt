@@ -22,10 +22,10 @@ public sealed class LazniIzvor : IIzvorSenzora
         // group, device, name, unit, base, amplitude, period in samples
         var tabela = new (Grupa Grupa, string Uredjaj, string Ime, Jedinica Jedinica, double Osnova, double Amplituda, double Perioda)[]
         {
-            (Grupa.Procesor, Takt.Tekst.T("Procesor"), "Temperatura jezgra 1", Jedinica.Celzijus, 48, 12, 90),
-            (Grupa.Procesor, Takt.Tekst.T("Procesor"), "Temperatura jezgra 2", Jedinica.Celzijus, 47, 11, 90),
-            (Grupa.Procesor, Takt.Tekst.T("Procesor"), "Temperatura jezgra 3", Jedinica.Celzijus, 50, 13, 90),
-            (Grupa.Procesor, Takt.Tekst.T("Procesor"), "Temperatura jezgra 4", Jedinica.Celzijus, 49, 12, 90),
+            (Grupa.Procesor, "Procesor", "Temperatura jezgra 1", Jedinica.Celzijus, 48, 12, 90),
+            (Grupa.Procesor, "Procesor", "Temperatura jezgra 2", Jedinica.Celzijus, 47, 11, 90),
+            (Grupa.Procesor, "Procesor", "Temperatura jezgra 3", Jedinica.Celzijus, 50, 13, 90),
+            (Grupa.Procesor, "Procesor", "Temperatura jezgra 4", Jedinica.Celzijus, 49, 12, 90),
             (Grupa.Procesor, "Procesor", "Opterećenje procesora", Jedinica.Procenat, 35, 30, 45),
             (Grupa.Procesor, "Procesor", "Prosečan takt", Jedinica.Megaherc, 4200, 600, 30),
             (Grupa.Procesor, "Procesor", "Potrošnja paketa", Jedinica.Vat, 85, 40, 60),
@@ -58,6 +58,15 @@ public sealed class LazniIzvor : IIzvorSenzora
             (Grupa.Hladjenje, "Matična ploča", "Ventilator procesora", Jedinica.Obrtaj, 1100, 300, 70),
         };
 
+        // In English the sample data speak English too (11. 12. 2026: the channels said "Procesor" and "o/min").
+        static string Prevod(string ime)
+        {
+            int razmak = ime.LastIndexOf(' ');
+            return razmak > 0 && int.TryParse(ime[(razmak + 1)..], out _)
+                ? Takt.Tekst.P(ime[..razmak] + " {0}", ime[(razmak + 1)..])
+                : Takt.Tekst.T(ime);
+        }
+
         _osnova = new double[tabela.Length];
         _amplituda = new double[tabela.Length];
         _perioda = new double[tabela.Length];
@@ -66,7 +75,7 @@ public sealed class LazniIzvor : IIzvorSenzora
         for (int i = 0; i < tabela.Length; i++)
         {
             var t = tabela[i];
-            _senzori.Add(new Senzor(new SenzorKljuc(t.Grupa, t.Uredjaj, t.Ime), t.Jedinica));
+            _senzori.Add(new Senzor(new SenzorKljuc(t.Grupa, Prevod(t.Uredjaj), Prevod(t.Ime)), t.Jedinica));
             _osnova[i] = t.Osnova;
             _amplituda[i] = t.Amplituda;
             _perioda[i] = Math.Max(1, t.Perioda);

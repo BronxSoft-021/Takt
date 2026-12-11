@@ -83,7 +83,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         double fps = 58 + 8 * Math.Sin(t / 20.0);
         bool zastoj = t % 37 == 0;
         double najduzi = zastoj ? 74 : 1000 / fps + 3 * Math.Abs(Math.Sin(t / 3.0));
-        return new Protokol.Igra(0, "Probna igra", null, Math.Round(fps), 1000 / fps, najduzi,
+        return new Protokol.Igra(0, Tekst.T("Probna igra"), null, Math.Round(fps), 1000 / fps, najduzi,
             Math.Round(fps * 0.72), zastoj ? 1 : 0);
     }
 
@@ -135,11 +135,11 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         IReadOnlyList<IzvestajSesije> sesije = _rad.ProbniPodaci
             ?
             [
-                ProbnaSesija(danas.AddHours(20)),
-                ProbnaSesija(danas.AddDays(-2).AddHours(21), "Probna igra", 0.92),
-                ProbnaSesija(danas.AddDays(-4).AddHours(19), "Druga igra", 1.3),
-                ProbnaSesija(danas.AddDays(-9).AddHours(20), "Probna igra", 1.05),
-                ProbnaSesija(danas.AddDays(-11).AddHours(18), "Treća igra", 0.8),
+                ProbnaSesija(danas.AddHours(20), Tekst.T("Probna igra")),
+                ProbnaSesija(danas.AddDays(-2).AddHours(21), Tekst.T("Probna igra"), 0.92),
+                ProbnaSesija(danas.AddDays(-4).AddHours(19), Tekst.T("Druga igra"), 1.3),
+                ProbnaSesija(danas.AddDays(-9).AddHours(20), Tekst.T("Probna igra"), 1.05),
+                ProbnaSesija(danas.AddDays(-11).AddHours(18), Tekst.T("Treća igra"), 0.8),
             ]
             : Sesija.Ucitaj();
         Prikaz = new SesijeVm(sesije, NijeIgra);
@@ -386,6 +386,14 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
     public IReadOnlyList<Unos> Istorijat => Izmene.Spisak;
 
+    /// <summary>"Pomoć", over the window like "What is new"; the "?" in the header opens it (11. 12. 2026).</summary>
+    public bool PomocOtvorena
+    {
+        get => _pomocOtvorena;
+        set => SetProperty(ref _pomocOtvorena, value);
+    }
+    private bool _pomocOtvorena;
+
     private string _prava = Admin.Stanje;
 
     /// <summary>
@@ -509,8 +517,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     public string BrojSenzoraTekst => BrojSenzora switch
     {
         0 => Tekst.T("nema senzora"),
-        var n when n % 10 == 1 && n % 100 != 11 => Tekst.P("{0} senzor", n),
-        var n => Tekst.P("{0} senzora", n),
+        var n => Tekst.Broj(n, "{0} senzor", "{0} senzora", "{0} senzora", "{0} sensor", "{0} sensors"),
     };
 
     private bool _pokrecem;

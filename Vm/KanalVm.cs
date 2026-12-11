@@ -516,9 +516,7 @@ public sealed class KanalVm : ObservableObject
     public static string BrojDiskova(int n) => n switch
     {
         0 => Tekst.T("nema diskova"),
-        _ when n % 10 == 1 && n % 100 != 11 => Tekst.P("{0} disk", n),
-        _ when n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14 => Tekst.P("{0} diska", n),
-        _ => Tekst.P("{0} diskova", n),
+        _ => Tekst.Broj(n, "{0} disk", "{0} diska", "{0} diskova", "{0} drive", "{0} drives"),
     };
 
     /// <summary>

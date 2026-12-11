@@ -194,10 +194,10 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
                     <!-- Without the driver this is the one thing that would bring the sensors: administrator alone
                          does not (the text above says so, so the button must not offer it instead). -->
-                    <Button Style="{StaticResource Dugme}" Content="Otvori pawnio.eu" Margin="0,0,8,0"
+                    <Button Style="{StaticResource Dugme}" Content="{prikaz:T 'Otvori pawnio.eu'}" Margin="0,0,8,0"
                             Click="NaDrajver"
                             Visibility="{Binding DataContext.DrajverFali, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolUVidljivost}}" />
-                    <Button Style="{StaticResource DugmeTamno}" Content="Uključi potpuni nadzor"
+                    <Button Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Uključi potpuni nadzor'}"
                             Click="NaPomocnika"
                             Visibility="{Binding DataContext.PomocnikMoguc, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolUVidljivost}}" />
                 </StackPanel>

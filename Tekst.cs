@@ -42,7 +42,32 @@ public static class Tekst
     /// </summary>
     public static string P(string sablon, params object?[] brojevi) => string.Format(T(sablon), brojevi);
 
-    private static string NaEngleskom(string srpski) => TekstEngleski.Nadji(srpski) ?? srpski;
+    /// <summary>
+    /// A count with its noun: Serbian has three forms (1 sesija, 2 sesije, 5 sesija; 21 sesija, 12 sesija), English
+    /// two (1 session, 2 sessions). The English forms are given here, not looked up, because one Serbian form
+    /// ("{0} sesija") stands for both one and many (11. 12. 2026: "1 sessions", "21 sensor").
+    /// </summary>
+    public static string Broj(int n, string jedan, string dva, string pet, string engleskiJedan, string engleskiVise)
+    {
+        if (JeEngleski) return string.Format(Format.Kultura, n == 1 ? engleskiJedan : engleskiVise, n);
+        string oblik = n % 10 == 1 && n % 100 != 11 ? jedan
+            : n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14 ? dva
+            : pet;
+        return string.Format(Format.Kultura, oblik, n);
+    }
+
+    private static string NaEngleskom(string srpski)
+    {
+        if (TekstEngleski.Nadji(srpski) is { } engleski) return engleski;
+        Promasaji.TryAdd(srpski, 0);
+        return srpski;
+    }
+
+    /// <summary>
+    /// Serbian texts asked for in English and not found in the table. The screenshot run writes them to
+    /// neprevedeno.txt, so a gap is found before a user sees it.
+    /// </summary>
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> Promasaji = new();
 
     /// <summary>
     /// A name as shown against a Serbian name, in either language (2. 12. 2026: code that compared shown names

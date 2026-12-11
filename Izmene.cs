@@ -6,9 +6,15 @@ public sealed record Unos(string Faza, string Datum, string[] Nove, string[] Dor
     /// <summary>Counted from the history, never written by hand. See <see cref="Izmene"/>.</summary>
     public string Broj { get; internal set; } = "";
 
+    /// <summary>
+    /// The number Windows can hold (four parts): 1.0.Y.Z for a release, 0.Y.Z before it. It goes to
+    /// &lt;Version&gt; in the project files and to the Setup's file version; <see cref="Broj"/> goes everywhere else.
+    /// </summary>
+    public string BrojFajla { get; internal set; } = "";
+
     public IEnumerable<string> Izmene => Nove.Concat(Dorade);
 
-    public string Oznaka => Faza.Length == 0 ? Broj : $"{Broj} {Faza}";
+    public string Oznaka => Faza.Length == 0 ? Broj : $"{Broj} {Takt.Tekst.T(Faza)}";
 
     /// <summary>Place in <see cref="Izmene.Spisak"/> (0 = newest); the English items are found by it.</summary>
     public int Redni { get; internal set; }
@@ -29,14 +35,27 @@ public sealed record Unos(string Faza, string Datum, string[] Nove, string[] Dor
 }
 
 /// <summary>
-/// What the program shows under "Šta je novo", newest first. The number is 0.Y.Z: Y counts every new thing
-/// since the start, Z every polish or fix, and neither ever goes back to zero. A test checks that the first
-/// entry matches &lt;Version&gt; in Takt.csproj.
+/// What the program shows under "Šta je novo", newest first. Y counts every new thing since the start, Z every
+/// polish or fix, and neither ever goes back to zero. Until 1.0 (an entry with a phase, "alfa") the number was
+/// 0.Y.Z; from 1.0 on (no phase; user, 11. 12. 2026) it is 1.0.Y.Z.MMDD.YYYY, the last two parts being the
+/// entry's date. A test checks that the first entry matches the version in Takt.csproj.
 /// </summary>
 public static partial class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("", "11. 12. 2026.",
+        [
+            "**Takt 1.0**: program je izašao iz alfe. Verzija se sada piše kao 1.0.Y.Z.MMDD.GGGG: Y su sve nove stvari od početka, Z sve dorade, a na kraju je datum izdanja.",
+            "**Pomoć**: dugme „?“ u zaglavlju (i veza „Pomoć →“ u Podešavanjima) objašnjava pult, lampice, Scenu, FPS i igre, sesije, prikaz na zahtev, potpuni nadzor, traku pored sata, tastere i podatke.",
+            "**Instalacija na engleskom i srpskom**: Setup na početku pita za jezik, a njegovi izbori i poruke su na izabranom jeziku.",
+        ],
+        [
+            "Engleski je dovršen: dugme „Uključi potpuni nadzor“, „Učitavam senzore…“, naslov Scene, prosečan kadar ispod FPS-a, balon posle igre, probni podaci (imena uređaja, senzora i igara), jedinica rpm umesto o/min i datumi na engleski način („2 Dec“).",
+            "Ispravka: na engleskom je pisalo „1 sessions“ i „21 sensor“. Broj i imenica se sada slažu na oba jezika (sesije, igre, diskovi, senzori, zastoji).",
+            "Ispravka: u probnim podacima na engleskom procesor se delio na dva kanala (CPU 1 i CPU 2).",
+            "Podešavanja, Drajver: uz stanje PawnIO drajvera piše i njegova verzija, a dugme „Otvori pawnio.eu“ je uvek tu. Usluga i pomoćnik beleže verziju drajvera u dnevnik.",
+        ]),
         new("alfa", "6. 12. 2026.",
         [
             "**Prikaz na zahtev** (Ctrl+Shift+F10): FPS, 1% low, temperatura grafike i zauzeće VRAM-a na pet sekundi na vrhu aktivnog monitora. Panel propušta klikove i može da se otvori iz prozora ili iz menija pored sata.",
@@ -435,9 +454,19 @@ public static partial class Izmene
         {
             novih += unosi[i].Nove.Length;
             dorada += unosi[i].Dorade.Length;
-            unosi[i].Broj = $"0.{novih}.{dorada}";
+            if (unosi[i].Faza.Length == 0 && Datum(unosi[i].Datum) is { } dan)
+            {
+                unosi[i].BrojFajla = $"1.0.{novih}.{dorada}";
+                unosi[i].Broj = $"1.0.{novih}.{dorada}.{dan:MMdd}.{dan:yyyy}";
+            }
+            else unosi[i].Broj = unosi[i].BrojFajla = $"0.{novih}.{dorada}";
             unosi[i].Redni = i;
         }
         return unosi;
     }
+
+    /// <summary>"11. 12. 2026." as a date, or null for anything else.</summary>
+    public static DateTime? Datum(string datum) =>
+        DateTime.TryParseExact(datum.Replace(" ", ""), "d.M.yyyy.", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var d) ? d : null;
 }

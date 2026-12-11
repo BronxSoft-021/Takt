@@ -87,6 +87,7 @@ public sealed class UsluzniMotor : IDisposable
 
         _izvor = new SlozeniIzvor(new LhmIzvor(), new RamIzvor());
         _senzori = _izvor.Senzori;
+        Dnevnik.Upisi($"Usluga: PawnIO drajver: {PawnIo.Stanje}.");
 
         // What the hardware gave, per part, and the board's own sensors by name: a report like "no fans" can be
         // checked from the log, without running anything as administrator.

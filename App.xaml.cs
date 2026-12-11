@@ -25,7 +25,8 @@ public partial class App : Application
     {
         // Before anything is drawn or written: the language the user chose, and with it the numbers (52,8 or 52.8).
         var pocetna = Takt.Sistem.Podesavanja.Ucitaj();
-        Takt.Tekst.Postavi(pocetna.Jezik);
+        // --jezik en|sr: pictures and sample runs in either language, without touching the saved choice.
+        Takt.Tekst.Postavi(Argument(e.Args, "--jezik") ?? pocetna.Jezik);
 
         // Drawn by the processor unless the user asked for the graphics card: ~130 MB less memory, the same CPU
         // (see Podesavanja.CrtanjeGrafickom). Must be set before the first window.
@@ -161,7 +162,7 @@ public partial class App : Application
         if (!_testniRad)
         {
             _vm.Sesija.Zavrsena += izvestaj =>
-                _traka?.Reci($"Sesija: {izvestaj.Igra}", izvestaj.Kratko + ". Ceo izveštaj je pod „Sesije“.");
+                _traka?.Reci(Tekst.P("Sesija: {0}", izvestaj.Igra), izvestaj.Kratko + Tekst.T(". Ceo izveštaj je pod „Sesije“."));
             _vm.Sesija.CuvanjeNijeUspelo += igra =>
                 _traka?.Reci(Tekst.P("Sesija: {0}", igra), Tekst.T("Čuvanje izveštaja nije uspelo. Detalji su u dnevniku."));
             _vm.KadroviNeRade += opis => _traka?.Reci("BronxSoft Takt", opis);

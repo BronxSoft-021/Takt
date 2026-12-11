@@ -53,7 +53,7 @@ public sealed class IgraVm : ObservableObject
     /// The average frame time of the last second. It says "prosek" because the chart beside it draws the longest
     /// frame of each second - two different numbers that used to stand one under the other unlabelled.
     /// </summary>
-    public string FrametimeTekst => _frametime is null ? Format.Nema : "prosek " + Format.Vrednost(_frametime, Jedinica.Milisekunda);
+    public string FrametimeTekst => _frametime is null ? Format.Nema : Tekst.P("prosek {0}", Format.Vrednost(_frametime, Jedinica.Milisekunda));
 
     public double? Fps => _fps;
 
@@ -76,9 +76,8 @@ public sealed class IgraVm : ObservableObject
             return n switch
             {
                 0 => Tekst.T("bez zastoja u poslednjih 60 s"),
-                _ when n % 10 == 1 && n % 100 != 11 => Tekst.P("{0} zastoj u poslednjih 60 s", n),
-                _ when n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14 => Tekst.P("{0} zastoja u poslednjih 60 s", n),
-                _ => Tekst.P("{0} zastoja u poslednjih 60 s", n),
+                _ => Tekst.Broj(n, "{0} zastoj u poslednjih 60 s", "{0} zastoja u poslednjih 60 s", "{0} zastoja u poslednjih 60 s",
+                    "{0} stall in the last 60 s", "{0} stalls in the last 60 s"),
             };
         }
     }

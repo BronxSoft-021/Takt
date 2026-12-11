@@ -32,7 +32,7 @@ public sealed class NedeljaSesija
     public static DateTime Ponedeljak(DateTime dan) => dan.Date.AddDays(-(((int)dan.DayOfWeek + 6) % 7));
 
     /// <summary>"24. 11. - 30. 11. 2026."; "ova nedelja" in front for the current one.</summary>
-    public string Naslov => $"{Od:d. M.} - {Do:d. M. yyyy.}";
+    public string Naslov => $"{Format.Dan(Od)} - {Format.DanGodina(Do)}";
 
     public bool Ova => Ponedeljak(DateTime.Now) == Od;
 
@@ -43,9 +43,7 @@ public sealed class NedeljaSesija
     /// <summary>"1 igra", "3 igre", "5 igara".</summary>
     public static string BrojIgara(int n) => n switch
     {
-        _ when n % 10 == 1 && n % 100 != 11 => Tekst.P("{0} igra", n),
-        _ when n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14 => Tekst.P("{0} igre", n),
-        _ => Tekst.P("{0} igara", n),
+        _ => Tekst.Broj(n, "{0} igra", "{0} igre", "{0} igara", "{0} game", "{0} games"),
     };
 
     /// <summary>The week's games, the one played longest first, each with its share of the week.</summary>
@@ -87,7 +85,7 @@ public sealed class NedeljaSesija
             }
 
             var najduza = Sesije.MaxBy(s => s.TrajanjeSekundi)!;
-            var dan = najduza.Pocetak.ToString("dddd d. M.", Format.Kultura);
+            var dan = najduza.Pocetak.ToString("dddd", Format.Kultura) + " " + Format.Dan(najduza.Pocetak);
             if (!Tekst.JeEngleski) dan = dan.ToLower(Format.Kultura);
             redovi.Add(Tekst.P("Najduža sesija: {0}, {1} ({2})", najduza.Igra, najduza.TrajanjeTekst, dan));
 

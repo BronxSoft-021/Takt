@@ -240,8 +240,7 @@
                     <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'DRAJVER (PAWNIO)'}" />
                     <DockPanel Margin="0,9,0,0">
                         <Button DockPanel.Dock="Right" Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Otvori pawnio.eu'}"
-                                Click="NaDrajver" Padding="10,3" VerticalAlignment="Center"
-                                Visibility="{Binding DrajverFali, Converter={StaticResource BoolUVidljivost}}" />
+                                Click="NaDrajver" Padding="10,3" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding DrajverStanje}" FontSize="12.5" VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -301,8 +300,12 @@
                                    FontSize="11.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding Folder}" />
                     </Grid>
 
-                    <Button Style="{StaticResource Veza}" Content="{prikaz:T 'Šta je novo →'}" Click="NaIzmene"
-                            Margin="-8,8,0,0" ToolTip="{prikaz:T 'Isto otvara i klik na verziju dole desno.'}" />
+                    <StackPanel Orientation="Horizontal" Margin="-8,8,0,0">
+                        <Button Style="{StaticResource Veza}" Content="{prikaz:T 'Šta je novo →'}" Click="NaIzmene"
+                                ToolTip="{prikaz:T 'Isto otvara i klik na verziju dole desno.'}" />
+                        <Button Style="{StaticResource Veza}" Content="{prikaz:T 'Pomoć →'}" Click="NaPomoc" Margin="6,0,0,0"
+                                ToolTip="{prikaz:T 'Isto otvara i dugme „?“ gore desno.'}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </Grid>

@@ -72,7 +72,7 @@ public static class Pomocnik
 
             pisac.WriteLine(Protokol.Spisak(izvor.Senzori));
             Dnevnik.Upisi($"Pomoćnik: poslato {izvor.Senzori.Count} senzora, administrator: {Admin.JeAdmin}, " +
-                          $"PawnIO drajver: {(PawnIo.JeTu ? "instaliran" : "nije instaliran")}.");
+                          $"PawnIO drajver: {PawnIo.Stanje}.");
 
             string? poslednjaGreska = null;
 

@@ -47,4 +47,9 @@ public partial class EkranPodesavanja : UserControl
     {
         if (System.Windows.Window.GetWindow(this)?.DataContext is Takt.Vm.ProzorVm vm) vm.IzmeneOtvorene = true;
     }
+
+    private void NaPomoc(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (System.Windows.Window.GetWindow(this)?.DataContext is Takt.Vm.ProzorVm vm) vm.PomocOtvorena = true;
+    }
 }

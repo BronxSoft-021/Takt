@@ -328,7 +328,7 @@ public sealed class PodesavanjaVm : ObservableObject
     /// The second key to full monitoring, and the one the program cannot turn by itself: pawnio.eu is a
     /// separate, free download, and nothing is opened unless the user clicks the button.
     /// </summary>
-    public string DrajverStanje => Tekst.T(PawnIo.JeTu ? "Instaliran" : "Nije instaliran");
+    public string DrajverStanje => PawnIo.Stanje;
 
     public bool DrajverFali => !PawnIo.JeTu;
 

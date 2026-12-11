@@ -53,8 +53,8 @@ public sealed record IzvestajSesije(
     }
 
     public string TrajanjeTekst => Trajanje(TrajanjeSekundi);
-    public string Naslov => $"{Igra} · {Pocetak:d. M. yyyy. HH:mm}";
-    public string Kratko => $"{TrajanjeTekst} · prosek {ProsekFps:0} FPS · 1% low {Low1:0}";
+    public string Naslov => $"{Igra} · {Format.DanGodinaVreme(Pocetak)}";
+    public string Kratko => Tekst.P("{0} · prosek {1} FPS · 1% low {2}", TrajanjeTekst, ProsekFps.ToString("0"), Low1.ToString("0"));
 
     /// <summary>The report line by line, in plain words.</summary>
     public IReadOnlyList<string> Redovi

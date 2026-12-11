@@ -21,7 +21,7 @@
                            Margin="0,0,8,0" />
                     <TextBlock Text="Takt" Foreground="{StaticResource Tekst}" FontSize="14" FontWeight="SemiBold"
                                VerticalAlignment="Center" />
-                    <TextBlock Text="Scena" Style="{StaticResource Natpis}" Margin="8,1,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{prikaz:T 'Scena'}" Style="{StaticResource Natpis}" Margin="8,1,0,0" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Ritam}" Foreground="{StaticResource Mutan}" FontSize="12" Margin="16,1,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -77,7 +77,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="Najduži kadar svake sekunde (ms) — zastoj je šiljak" Style="{StaticResource Natpis}"
+                    <TextBlock Text="{prikaz:T 'Najduži kadar svake sekunde (ms) — zastoj je šiljak'}" Style="{StaticResource Natpis}"
                                FontSize="12" />
                     <prikaz:Grafikon Grid.Row="1" Margin="0,6,0,6" MinHeight="90"
                                      Prsten="{Binding Frametime}" Mera="Milisekunda" Tik="{Binding Tik}"

@@ -181,7 +181,7 @@
                     </Ellipse>
                     <TextBlock Text="{Binding Stanje}" Foreground="{StaticResource Mutan}" FontSize="12"
                                VerticalAlignment="Center" />
-                    <Button Style="{StaticResource Dugme}" Content="Uključi potpuni nadzor" Margin="12,0,0,0"
+                    <Button Style="{StaticResource Dugme}" Content="{prikaz:T 'Uključi potpuni nadzor'}" Margin="12,0,0,0"
                             ToolTip="{prikaz:T 'Pokreće pomoćnika kao administratora (Windows pita za dozvolu). Prozor ostaje običan korisnik.'}"
                             Visibility="{Binding PomocnikMoguc, Converter={StaticResource BoolUVidljivost}}"
                             Click="NaPomocnika" />
@@ -192,7 +192,10 @@
                     <Button Style="{StaticResource DugmeTiho}" Margin="6,0,0,0"
                             Content="{prikaz:T 'Prikaz na zahtev'}" Click="NaPrikazNaZahtev"
                             ToolTip="{prikaz:T 'Prikaži FPS, temperaturu grafike i VRAM na pet sekundi.'}" />
-                    <Button x:Name="DugmePodesavanja" Margin="8,0,0,0" Width="32"
+                    <Button Style="{StaticResource DugmeTiho}" Margin="8,0,0,0" Width="32" Padding="0"
+                            Content="?" FontSize="14" FontWeight="SemiBold" Click="NaPomoc"
+                            ToolTip="{prikaz:T 'Pomoć: šta radi svaki deo programa'}" />
+                    <Button x:Name="DugmePodesavanja" Margin="4,0,0,0" Width="32"
                             Padding="0" ToolTip="{prikaz:T 'Podešavanja'}" Click="NaPodesavanja">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource DugmeTiho}">
@@ -237,7 +240,7 @@
                         Visibility="{Binding NemaPrikaza, Converter={StaticResource BoolUVidljivost}}">
                 <Image Source="/assets/app.ico" Width="40" Height="40" Opacity="0.5"
                        RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock Text="Učitavam senzore…" Foreground="{StaticResource Mutan}" FontSize="12"
+                <TextBlock Text="{prikaz:T 'Učitavam senzore…'}" Foreground="{StaticResource Mutan}" FontSize="12"
                            HorizontalAlignment="Center" Margin="0,10,0,0" />
             </StackPanel>
         </Grid>
@@ -314,6 +317,29 @@
                     </Grid>
                     <ScrollViewer x:Name="SvitakIzmena" VerticalScrollBarVisibility="Auto" Padding="22,4,22,8" Focusable="False">
                         <prikaz:IstorijaIzmena DataContext="{Binding Istorijat}" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- "Help": over the window like "What is new", closed by ×, Esc or a click beside it -->
+        <Grid Grid.RowSpan="3" Background="#B3080A0C" MouseLeftButtonDown="NaPozadinuPomoci"
+              Visibility="{Binding PomocOtvorena, Converter={StaticResource BoolUVidljivost}}">
+            <Border Background="{StaticResource Pozadina}" BorderBrush="{StaticResource LinijaJaka}" BorderThickness="1"
+                    CornerRadius="10" MaxWidth="860" Margin="48,36" HorizontalAlignment="Center"
+                    MouseLeftButtonDown="NaKarticuIzmena">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="22,16,12,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'POMOĆ'}" FontSize="12" />
+                            <TextBlock Text="{Binding Verzija}" Style="{StaticResource Natpis}" Margin="10,0,0,0" />
+                        </StackPanel>
+                        <Button Style="{StaticResource DugmeTiho}" Content="&#x2715;" HorizontalAlignment="Right"
+                                MinHeight="26" Width="30" Padding="0" Click="NaZatvoriPomoc"
+                                ToolTip="{prikaz:T 'Zatvori (Esc)'}" />
+                    </Grid>
+                    <ScrollViewer x:Name="SvitakPomoci" VerticalScrollBarVisibility="Auto" Padding="22,4,22,8" Focusable="False">
+                        <prikaz:PomocPanel />
                     </ScrollViewer>
                 </DockPanel>
             </Border>

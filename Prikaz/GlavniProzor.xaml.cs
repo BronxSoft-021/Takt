@@ -32,6 +32,7 @@ public partial class GlavniProzor : Window
         if (e.PropertyName == nameof(ProzorVm.Scena) && Vm is { } vm) PrimeniScenu(vm.Scena);
         // "What is new" always opens at the newest version.
         if (e.PropertyName == nameof(ProzorVm.IzmeneOtvorene) && Vm is { IzmeneOtvorene: true }) SvitakIzmena.ScrollToTop();
+        if (e.PropertyName == nameof(ProzorVm.PomocOtvorena) && Vm is { PomocOtvorena: true }) SvitakPomoci.ScrollToTop();
     }
 
     /// <summary>The Scene on F1 or F11 (the button says F1), Esc only leaves it.</summary>
@@ -41,6 +42,7 @@ public partial class GlavniProzor : Window
         // The button says "Scene F1" and the handler listened only for F11, so the key written on the button did
         // nothing (found 19. 11. 2026). Both open it now.
         if (e.Key == Key.Escape && vm.IzmeneOtvorene && !vm.Scena) { vm.IzmeneOtvorene = false; e.Handled = true; }
+        else if (e.Key == Key.Escape && vm.PomocOtvorena && !vm.Scena) { vm.PomocOtvorena = false; e.Handled = true; }
         else if (e.Key is Key.F1 or Key.F11) { vm.Scena = !vm.Scena; e.Handled = true; }
         else if (e.Key == Key.Escape && vm.Scena) { vm.UgasiScenuRukom(); e.Handled = true; }
     }
@@ -169,6 +171,21 @@ public partial class GlavniProzor : Window
     }
 
     private void NaKarticuIzmena(object sender, MouseButtonEventArgs e) => e.Handled = true;
+
+    private void NaPomoc(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) vm.PomocOtvorena = true;
+    }
+
+    private void NaZatvoriPomoc(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) vm.PomocOtvorena = false;
+    }
+
+    private void NaPozadinuPomoci(object sender, MouseButtonEventArgs e)
+    {
+        if (Vm is { } vm) vm.PomocOtvorena = false;
+    }
 
     private void NaScenu(object sender, RoutedEventArgs e)
     {

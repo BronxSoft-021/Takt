@@ -22,6 +22,18 @@ public static class Format
         CultureInfo.CurrentUICulture = Kultura;
     }
 
+    /// <summary>"2. 12." in Serbian, "2 Dec" in English (11. 12. 2026: dates were Serbian in both languages).</summary>
+    public static string Dan(DateTime d) => Takt.Tekst.JeEngleski ? d.ToString("d MMM", CultureInfo.InvariantCulture) : d.ToString("d. M.", Kultura);
+
+    /// <summary>"2. 12. 2026." or "2 Dec 2026".</summary>
+    public static string DanGodina(DateTime d) => Takt.Tekst.JeEngleski ? d.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : d.ToString("d. M. yyyy.", Kultura);
+
+    /// <summary>"2. 12. 21:05" or "2 Dec 21:05".</summary>
+    public static string DanVreme(DateTime d) => Dan(d) + " " + d.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>"2. 12. 2026. 21:05" or "2 Dec 2026 21:05".</summary>
+    public static string DanGodinaVreme(DateTime d) => DanGodina(d) + " " + d.ToString("HH:mm", CultureInfo.InvariantCulture);
+
     /// <summary>Shown instead of a number the hardware did not give.</summary>
     public const string Nema = "—";
 
@@ -30,7 +42,7 @@ public static class Format
         Jedinica.Celzijus => "°C",
         Jedinica.Procenat => "%",
         Jedinica.Megaherc => "MHz",
-        Jedinica.Obrtaj => "o/min",
+        Jedinica.Obrtaj => Takt.Tekst.JeEngleski ? "rpm" : "o/min",
         Jedinica.Volt => "V",
         Jedinica.Vat => "W",
         Jedinica.Amper => "A",

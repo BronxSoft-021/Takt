@@ -38,7 +38,7 @@ public sealed class IgraSesija
     public string Kratko => $"{SesijeVm.BrojSesija(Sesije.Count)} · {IzvestajSesije.Trajanje(UkupnoSekundi)}";
 
     /// <summary>"poslednja 27. 11. · prosek 85 FPS"</summary>
-    public string Drugo => Tekst.P("poslednja {0} · prosek {1} FPS", $"{Poslednja.Pocetak:d. M.}", ProsekFps.ToString("0"));
+    public string Drugo => Tekst.P("poslednja {0} · prosek {1} FPS", Format.Dan(Poslednja.Pocetak), ProsekFps.ToString("0"));
 
     /// <summary>The game's overview in plain sentences, above its table.</summary>
     public IReadOnlyList<string> Pregled
@@ -49,9 +49,9 @@ public sealed class IgraSesija
             var redovi = new List<string>
             {
                 Sesije.Count == 1
-                    ? Tekst.P("Igrano {0}, {1}", IzvestajSesije.Trajanje(UkupnoSekundi), $"{prva.Pocetak:d. M. yyyy.}")
+                    ? Tekst.P("Igrano {0}, {1}", IzvestajSesije.Trajanje(UkupnoSekundi), Format.DanGodina(prva.Pocetak))
                     : Tekst.P("Igrano ukupno {0} u {1}, od {2} do {3}", IzvestajSesije.Trajanje(UkupnoSekundi),
-                        SesijeVm.BrojSesija(Sesije.Count), $"{prva.Pocetak:d. M.}", $"{Poslednja.Pocetak:d. M.}"),
+                        SesijeVm.BrojSesija(Sesije.Count), Format.Dan(prva.Pocetak), Format.Dan(Poslednja.Pocetak)),
                 Tekst.P("Prosečno {0} FPS, 1% low {1} FPS (po vremenu igranja)", ProsekFps.ToString("0"), ProsekLow.ToString("0")),
             };
 
@@ -60,11 +60,11 @@ public sealed class IgraSesija
                 var najbolja = Sesije.MaxBy(s => s.ProsekFps)!;
                 var najslabija = Sesije.MinBy(s => s.ProsekFps)!;
                 redovi.Add(Tekst.P("Najbolja sesija {0} ({1} FPS), najslabija {2} ({3} FPS)",
-                    $"{najbolja.Pocetak:d. M.}", najbolja.ProsekFps.ToString("0"), $"{najslabija.Pocetak:d. M.}", najslabija.ProsekFps.ToString("0")));
+                    Format.Dan(najbolja.Pocetak), najbolja.ProsekFps.ToString("0"), Format.Dan(najslabija.Pocetak), najslabija.ProsekFps.ToString("0")));
             }
 
             if (Sesije.Where(s => s.NajGpu is not null).MaxBy(s => s.NajGpu) is { NajGpu: { } gpu } topla)
-                redovi.Add(Tekst.P("Grafička najtoplija {0} °C ({1})", gpu.ToString("0"), $"{topla.Pocetak:d. M.}"));
+                redovi.Add(Tekst.P("Grafička najtoplija {0} °C ({1})", gpu.ToString("0"), Format.Dan(topla.Pocetak)));
 
             var saStrujom = Sesije.Where(s => s.EnergijaWh is not null).ToList();
             if (saStrujom.Count > 0)
@@ -158,7 +158,7 @@ public sealed class SesijeVm : ObservableObject
     public bool Prazno => Igre.Count == 0;
 
     /// <summary>"Sesija 26. 11. 2026. 14:02"</summary>
-    public string NaslovSesije => Izabrana is { } s ? Tekst.P("Sesija {0}", $"{s.Pocetak:d. M. yyyy. HH:mm}") : "";
+    public string NaslovSesije => Izabrana is { } s ? Tekst.P("Sesija {0}", Format.DanGodinaVreme(s.Pocetak)) : "";
 
     /// <summary>How many saved sessions the program has (the question before "Nije igra" says it).</summary>
     public int BrojZa(string igra) =>
@@ -186,7 +186,7 @@ public sealed class SesijeVm : ObservableObject
                 bool novi = s.Drajver is not null && ranija?.Drajver is not null && s.Drajver != ranija.Drajver;
                 redovi.Add(new RedPoredjenja(
                     s,
-                    $"{s.Pocetak:d. M. HH:mm}",
+                    Format.DanVreme(s.Pocetak),
                     s.TrajanjeTekst,
                     s.ProsekFps.ToString("0"),
                     s.Low1.ToString("0"),
@@ -244,9 +244,7 @@ public sealed class SesijeVm : ObservableObject
     /// <summary>"1 sesija", "3 sesije", "10 sesija".</summary>
     public static string BrojSesija(int n) => n switch
     {
-        _ when n % 10 == 1 && n % 100 != 11 => Tekst.P("{0} sesija", n),
-        _ when n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14 => Tekst.P("{0} sesije", n),
-        _ => Tekst.P("{0} sesija", n),
+        _ => Tekst.Broj(n, "{0} sesija", "{0} sesije", "{0} sesija", "{0} session", "{0} sessions"),
     };
 
     /// <summary>"AMD Adrenalin 26.11.2" → "26.11.2" in the narrow table; the full name is in the report.</summary>
