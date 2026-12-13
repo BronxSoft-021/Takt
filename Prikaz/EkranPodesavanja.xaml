@@ -126,6 +126,9 @@
                               Margin="0,9,0,0" />
                     <CheckBox Content="{prikaz:T 'Prelazi u Scenu kad igra počne'}" IsChecked="{Binding ScenaSaIgre}"
                               Margin="0,10,0,0" />
+                    <CheckBox Content="{prikaz:T 'Pult prelazi na profil „Igranje“ dok igra traje'}" IsChecked="{Binding ProfilSaIgre}"
+                              Margin="0,8,0,0"
+                              ToolTip="{prikaz:T 'Profili „Rad“ i „Igranje“ (gore, pored dugmeta Sesije) pamte svaki svoje utišane kanale i kanal u solu. Kad se igra završi, pult se vraća na profil od pre igre.'}" />
                     <CheckBox Content="{prikaz:T 'Pokreni sa Windowsom, u traci (bez prozora)'}" IsChecked="{Binding PokreniSaWindowsom}"
                               Margin="0,8,0,0" />
                     <CheckBox Content="{prikaz:T 'Crtaj preko grafičke karte'}" IsChecked="{Binding CrtanjeGrafickom}"
@@ -305,6 +308,8 @@
                                 ToolTip="{prikaz:T 'Isto otvara i klik na verziju dole desno.'}" />
                         <Button Style="{StaticResource Veza}" Content="{prikaz:T 'Pomoć →'}" Click="NaPomoc" Margin="6,0,0,0"
                                 ToolTip="{prikaz:T 'Isto otvara i dugme „?“ gore desno.'}" />
+                        <Button Style="{StaticResource Veza}" Content="{prikaz:T 'Izveštaj o računaru →'}" Click="NaIzvestaj" Margin="6,0,0,0"
+                                ToolTip="{prikaz:T 'Jedan tekstualni fajl sa verzijom, stanjem nadzora, svim senzorima i krajem dnevnika, bez imena korisnika i računara. Pošalji ga kad nešto ne radi na tvom računaru.'}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

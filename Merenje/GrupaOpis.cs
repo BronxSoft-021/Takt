@@ -19,6 +19,7 @@ public static class GrupaOpis
         Grupa.Memorija => Tekst.T("Memorija"),
         Grupa.Diskovi => Tekst.T("Diskovi"),
         Grupa.Hladjenje => Tekst.T("Hlađenje"),
+        Grupa.Master => "Master",
         _ => grupa.ToString(),
     };
 
@@ -36,6 +37,7 @@ public static class GrupaOpis
         Grupa.Hladjenje => Tekst.T("Brzina ventilatora i temperature matične ploče. Brojane temperature („Temperatura 3“) su " +
                            "ulazi čipa za koje se ne zna šta mere — ne pale lampicu, a onaj koji stoji na istoj " +
                            "visokoj vrednosti se i ne prikazuje."),
+        Grupa.Master => Tekst.T("Zbir računara: koliko procesor i grafička troše zajedno i koliko je topao najtopliji deo (procesor, grafička ili disk)."),
         _ => "",
     };
 
@@ -94,6 +96,8 @@ public static class GrupaOpis
         // fan: rim and three blades
         Grupa.Hladjenje => "M1.5,8 A6.5,6.5 0 1 0 14.5,8 A6.5,6.5 0 1 0 1.5,8 M8,6.5 C8,3 10.5,3 11,4.5 " +
                            "M9.3,8.8 C12.3,10.5 11,12.7 9.5,13 M6.7,8.8 C3.7,10.5 3.5,7.8 4.5,6.5",
+        // two faders
+        Grupa.Master => "M5,1.5 V14.5 M11,1.5 V14.5 M3,10 H7 M9,5 H13",
         _ => "",
     };
 }

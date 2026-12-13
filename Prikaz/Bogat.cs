@@ -20,6 +20,40 @@ public static class Bogat
     public static string? GetTekst(DependencyObject o) => (string?)o.GetValue(TekstProperty);
     public static void SetTekst(DependencyObject o, string? vrednost) => o.SetValue(TekstProperty, vrednost);
 
+    /// <summary>Words to mark in the text (the help's search, 14. 12. 2026); accents do not count.</summary>
+    public static readonly DependencyProperty IstakniProperty = DependencyProperty.RegisterAttached(
+        "Istakni", typeof(string), typeof(Bogat), new PropertyMetadata(null, (d, _) =>
+        {
+            if (d is TextBlock blok) Popuni(blok, GetTekst(blok));
+        }));
+
+    public static string? GetIstakni(DependencyObject o) => (string?)o.GetValue(IstakniProperty);
+    public static void SetIstakni(DependencyObject o, string? vrednost) => o.SetValue(IstakniProperty, vrednost);
+
+    /// <summary>
+    /// The pieces of <paramref name="tekst"/> and whether each is one of the <paramref name="reci"/> (already
+    /// without accents and in lower case). Public for a test.
+    /// </summary>
+    public static IReadOnlyList<(string Deo, bool Nadjeno)> Istaknuto(string tekst, IReadOnlyList<string> reci)
+    {
+        if (reci.Count == 0 || tekst.Length == 0) return [(tekst, false)];
+        var normalno = Pomoc.Normalno(tekst);
+        var oznaceno = new bool[tekst.Length];
+        foreach (var rec in reci)
+            for (int i = normalno.IndexOf(rec, StringComparison.Ordinal); i >= 0; i = normalno.IndexOf(rec, i + 1, StringComparison.Ordinal))
+                for (int j = i; j < i + rec.Length && j < oznaceno.Length; j++) oznaceno[j] = true;
+
+        var delovi = new List<(string, bool)>();
+        int pocetak = 0;
+        for (int i = 1; i <= tekst.Length; i++)
+            if (i == tekst.Length || oznaceno[i] != oznaceno[pocetak])
+            {
+                delovi.Add((tekst[pocetak..i], oznaceno[pocetak]));
+                pocetak = i;
+            }
+        return delovi;
+    }
+
     /// <summary>The pieces of the text and whether each is bold. Public for a test.</summary>
     public static IReadOnlyList<(string Deo, bool Debelo)> Delovi(string tekst)
     {
@@ -40,14 +74,20 @@ public static class Bogat
     {
         blok.Inlines.Clear();
         var jace = blok.TryFindResource("Tekst") as Brush;
+        var akcenat = blok.TryFindResource("Akcenat") as Brush;
+        var reci = Pomoc.Normalno(GetIstakni(blok) ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         foreach (var (deo, debelo) in Delovi(tekst ?? ""))
         {
-            if (!debelo) blok.Inlines.Add(new Run(deo));
-            else
+            foreach (var (komad, nadjeno) in Istaknuto(deo, reci))
             {
-                var b = new Bold(new Run(deo));
-                if (jace is not null) b.Foreground = jace;
-                blok.Inlines.Add(b);
+                Inline run = new Run(komad);
+                if (debelo) run = new Bold(run) { Foreground = jace };
+                if (nadjeno)
+                {
+                    run.Foreground = blok.TryFindResource("NaAkcentu") as Brush ?? Brushes.Black;
+                    run.Background = akcenat;
+                }
+                blok.Inlines.Add(run);
             }
         }
     }

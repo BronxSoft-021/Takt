@@ -14,7 +14,13 @@ public sealed record Unos(string Faza, string Datum, string[] Nove, string[] Dor
 
     public IEnumerable<string> Izmene => Nove.Concat(Dorade);
 
-    public string Oznaka => Faza.Length == 0 ? Broj : $"{Broj} {Takt.Tekst.T(Faza)}";
+    public string Oznaka => BrojFaze is not null ? Broj : $"{Broj} {Takt.Tekst.T(Faza)}";
+
+    /// <summary>
+    /// The phase as a number: "" is phase 0 (the 1.0 release, 11. 12. 2026), "1" phase 1 and so on; null for the
+    /// old "alfa" entries.
+    /// </summary>
+    public int? BrojFaze => Faza.Length == 0 ? 0 : int.TryParse(Faza, out var f) && f > 0 ? f : null;
 
     /// <summary>Place in <see cref="Izmene.Spisak"/> (0 = newest); the English items are found by it.</summary>
     public int Redni { get; internal set; }
@@ -38,12 +44,30 @@ public sealed record Unos(string Faza, string Datum, string[] Nove, string[] Dor
 /// What the program shows under "Šta je novo", newest first. Y counts every new thing since the start, Z every
 /// polish or fix, and neither ever goes back to zero. Until 1.0 (an entry with a phase, "alfa") the number was
 /// 0.Y.Z; from 1.0 on (no phase; user, 11. 12. 2026) it is 1.0.Y.Z.MMDD.YYYY, the last two parts being the
-/// entry's date. A test checks that the first entry matches the version in Takt.csproj.
+/// entry's date. From 14. 12. 2026 (user) it is 1.F.Y.Z.DDMM.YYYY: F is the phase ("1", "2"... in the entry's
+/// Faza), and the date is day first. A test checks that the first entry matches the version in Takt.csproj.
 /// </summary>
 public static partial class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("1", "14. 12. 2026.",
+        [
+            "**Faza 1**: verzija se sada piše kao 1.F.Y.Z.DDMM.GGGG. F je broj faze, Y sve nove stvari od početka, Z sve dorade, a na kraju je datum izdanja (dan pa mesec).",
+            "**Zašto je seckalo**: za svaki zastoj Takt pamti da li je VRAM bio pun, da li je igra čitala sa diska, da li je jezgro bilo na 100 %, da li je memorija bila skoro puna i da li je neki deo bio na granici toplote. Izveštaj sesije imenuje uzrok kad su se zastoji jasno vezali za njega, uz savet šta pomaže, i kaže šta je držalo kadrove (grafička, procesor ili ograničenje).",
+            "**Pusti na pultu**: svaka sesija se snima i sekundu po sekundu, a dugme u izveštaju pušta je na pultu. Merači, lampice i kanal Igra se pomeraju kao tada, uz brzinu 1×, 10× i 60× i klizač za skok bilo gde.",
+            "**Izvezi CSV**: sesija kao tabela za Excel, jedan red u sekundi sa kadrovima, zastojima i svim senzorima.",
+            "**Oznaka sesije**: kratak opis („FSR uključen“, „novi drajver“) uz sesiju, u tabeli igre i u poređenju sesija sa tom oznakom prema ostalima.",
+            "**MASTER kanal** na kraju pulta: ukupna potrošnja procesora i grafičke u vatima i najtopliji deo računara.",
+            "**Profili pulta** „Rad“ i „Igranje“: svaki pamti svoje utišane kanale i kanal u solu. Pult može sam da pređe na „Igranje“ dok igra traje (Podešavanja, Prozor i traka).",
+            "**Izveštaj o računaru** (Podešavanja, O programu): jedan tekstualni fajl sa verzijom, stanjem nadzora, svim senzorima i krajem dnevnika, bez imena korisnika i računara, za probu na drugom računaru.",
+            "**Pomoć sa pretragom**: 21 odeljak (prvi koraci, profili, master, zašto je seckalo, reprodukcija, podešavanja, česta pitanja, pojmovi…) i polje za pretragu koje ne mari za kvačice i ističe nađeno.",
+        ],
+        [
+            "Ispravka: u engleskom programu tri reda izveštaja sesije (najtopliji procesor, najtoplija grafička, najopterećenije jezgro) bila su na srpskom.",
+            "Pomoć je tačnija: opcija „Prelazi u Scenu kad igra počne“ je u odeljku Prozor i traka, a ne Igre.",
+            "Svi novi delovi su prevedeni na engleski.",
+        ]),
         new("", "11. 12. 2026.",
         [
             "**Takt 1.0**: program je izašao iz alfe. Verzija se sada piše kao 1.0.Y.Z.MMDD.GGGG: Y su sve nove stvari od početka, Z sve dorade, a na kraju je datum izdanja.",
@@ -454,10 +478,12 @@ public static partial class Izmene
         {
             novih += unosi[i].Nove.Length;
             dorada += unosi[i].Dorade.Length;
-            if (unosi[i].Faza.Length == 0 && Datum(unosi[i].Datum) is { } dan)
+            if (unosi[i].BrojFaze is { } faza && Datum(unosi[i].Datum) is { } dan)
             {
-                unosi[i].BrojFajla = $"1.0.{novih}.{dorada}";
-                unosi[i].Broj = $"1.0.{novih}.{dorada}.{dan:MMdd}.{dan:yyyy}";
+                unosi[i].BrojFajla = $"1.{faza}.{novih}.{dorada}";
+                // Phase 0 (1.0) was released as MMDD and keeps its published number; from phase 1 on the date is
+                // day first, DDMM (user, 14. 12. 2026).
+                unosi[i].Broj = $"1.{faza}.{novih}.{dorada}.{(faza == 0 ? dan.ToString("MMdd") : dan.ToString("ddMM"))}.{dan:yyyy}";
             }
             else unosi[i].Broj = unosi[i].BrojFajla = $"0.{novih}.{dorada}";
             unosi[i].Redni = i;

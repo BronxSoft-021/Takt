@@ -28,6 +28,7 @@ public sealed class MeracVm : ObservableObject
         {
             Jedinica.Celzijus => (20.0, 100.0),
             Jedinica.Obrtaj => (0.0, 3000.0),
+            Jedinica.Vat => (0.0, 200.0),
             _ => (0.0, 100.0),
         };
 
@@ -86,6 +87,13 @@ public sealed class MeracVm : ObservableObject
 
         // Nor has a disk's speed: from 100 MB/s up to the fastest seen, in steps of 100 (a hard disk ends near 250,
         // a fast NVMe in the thousands - one fixed scale would be a sliver for one or always full for the other).
+        // Power too: from 200 W up to the most seen, in steps of 50 (the master channel, 14. 12. 2026).
+        if (Senzor.Senzor.Jedinica == Jedinica.Vat && Senzor.Broj is { } vati && vati > _skalaDo)
+        {
+            _skalaDo = Math.Ceiling(vati * 1.1 / 50) * 50;
+            OnPropertyChanged(nameof(SkalaDo));
+        }
+
         if (Senzor.Senzor.Jedinica == Jedinica.MegabajtUSekundi && Senzor.Broj is { } brzina && brzina > _skalaDo)
         {
             _skalaDo = Math.Ceiling(brzina * 1.1 / 100) * 100;

@@ -185,7 +185,11 @@
                             ToolTip="{prikaz:T 'Pokreće pomoćnika kao administratora (Windows pita za dozvolu). Prozor ostaje običan korisnik.'}"
                             Visibility="{Binding PomocnikMoguc, Converter={StaticResource BoolUVidljivost}}"
                             Click="NaPomocnika" />
-                    <Button Style="{StaticResource DugmeTiho}" Margin="12,0,0,0" Content="{prikaz:T 'Sesije'}" Click="NaSesije"
+                    <!-- Console profiles (14. 12. 2026): muted channels and the solo, per profile -->
+                    <ListBox Style="{StaticResource Pilule}" Margin="12,0,0,0" VerticalAlignment="Center"
+                             ItemsSource="{Binding OpcijeProfila}" SelectedItem="{Binding Profil, Mode=TwoWay}"
+                             ToolTip="{prikaz:T 'Profil pulta: svaki pamti svoje utišane kanale (M) i kanal u solu (S).'}" />
+                    <Button Style="{StaticResource DugmeTiho}" Margin="8,0,0,0" Content="{prikaz:T 'Sesije'}" Click="NaSesije"
                             ToolTip="{prikaz:T 'Izveštaji o odigranim sesijama: trajanje, FPS, zastoji, temperature'}" />
                     <Button Style="{StaticResource DugmeTamno}" Margin="6,0,0,0" Content="{prikaz:T 'Scena  F1'}" Click="NaScenu"
                             ToolTip="{prikaz:T 'Veliki pult preko celog ekrana, za drugi monitor dok igraš (F1 ili F11, Esc izlazi)'}" />
@@ -222,8 +226,36 @@
                 <ColumnDefinition Width="Auto" MaxWidth="560" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-            <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+            <!-- Playback of a recorded session (14. 12. 2026): the console shows that game, this bar drives it -->
+            <Border Grid.ColumnSpan="2" Margin="0,0,0,10" Padding="12,6" CornerRadius="8"
+                    Background="{StaticResource Povrsina}" BorderBrush="{StaticResource Akcenat}" BorderThickness="1"
+                    DataContext="{Binding Reprodukcija}"
+                    Visibility="{Binding DataContext.Reprodukuje, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolUVidljivost}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Nazad na uživo'}"
+                            Click="NaZavrsiReprodukciju" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center"
+                            ToolTip="{prikaz:T 'Pult ponovo pokazuje trenutna merenja (i Esc).'}" />
+                    <ListBox DockPanel.Dock="Right" Style="{StaticResource Pilule}" VerticalAlignment="Center" Margin="12,0,0,0"
+                             ItemsSource="{Binding OpcijeBrzine}" SelectedItem="{Binding Brzina, Mode=TwoWay}" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding VremeTekst}" Foreground="{StaticResource Tekst}" FontSize="12.5"
+                               VerticalAlignment="Center" Margin="12,0,0,0" Typography.NumeralAlignment="Tabular" />
+                    <Button DockPanel.Dock="Left" Style="{StaticResource Dugme}" Content="{Binding DugmeTekst}" Click="NaPustiStani"
+                            Width="34" Padding="0,3" VerticalAlignment="Center" ToolTip="{prikaz:T 'Pusti / zaustavi (razmak)'}" />
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Naslov}" Foreground="{StaticResource Akcenat}" FontSize="12.5"
+                               FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,12,0" MaxWidth="320"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Naslov}" />
+                    <Slider Minimum="0" Maximum="{Binding Trajanje, Mode=OneWay}" Value="{Binding Pozicija, Mode=TwoWay}"
+                            VerticalAlignment="Center" IsMoveToPointEnabled="True" SmallChange="10" LargeChange="60"
+                            Foreground="{StaticResource Akcenat}" />
+                </DockPanel>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                           Margin="0,0,6,0" PreviewMouseWheel="NaTockicPulta">
                 <ItemsControl ItemsSource="{Binding Kanali}" ItemTemplate="{StaticResource KanalSablon}">
                     <ItemsControl.ItemsPanel>
@@ -234,9 +266,9 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <ContentControl Grid.Column="1" Content="{Binding Prikaz}" Focusable="False" />
+            <ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding Prikaz}" Focusable="False" />
 
-            <StackPanel Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Visibility="{Binding NemaPrikaza, Converter={StaticResource BoolUVidljivost}}">
                 <Image Source="/assets/app.ico" Width="40" Height="40" Opacity="0.5"
                        RenderOptions.BitmapScalingMode="HighQuality" />
@@ -334,6 +366,30 @@
                             <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'POMOĆ'}" FontSize="12" />
                             <TextBlock Text="{Binding Verzija}" Style="{StaticResource Natpis}" Margin="10,0,0,0" />
                         </StackPanel>
+                        <!-- Search (14. 12. 2026): every word must be in the line, accents do not count -->
+                        <Grid HorizontalAlignment="Right" Margin="0,0,40,0" Width="280">
+                            <TextBox x:Name="PretragaPomoci" Text="{Binding PomocUpit, UpdateSourceTrigger=PropertyChanged}"
+                                     Padding="8,4,26,4" FontSize="12.5" VerticalContentAlignment="Center"
+                                     Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}"
+                                     BorderBrush="{StaticResource LinijaJaka}" CaretBrush="{StaticResource Akcenat}"
+                                     ToolTip="{prikaz:T 'Traži po celoj pomoći (Ctrl+F). Kvačice ne smetaju: „secka“ nalazi „seckalo“.'}" />
+                            <TextBlock Text="{prikaz:T 'Pretraži pomoć…'}" Foreground="{StaticResource Bled}" FontSize="12.5"
+                                       Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PomocUpit}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Path Data="M5.5,1 A4.5,4.5 0 1 0 5.5,10 A4.5,4.5 0 1 0 5.5,1 M9,9 L13,13" Stroke="{StaticResource Mutan}"
+                                  StrokeThickness="1.4" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  IsHitTestVisible="False" />
+                        </Grid>
                         <Button Style="{StaticResource DugmeTiho}" Content="&#x2715;" HorizontalAlignment="Right"
                                 MinHeight="26" Width="30" Padding="0" Click="NaZatvoriPomoc"
                                 ToolTip="{prikaz:T 'Zatvori (Esc)'}" />

@@ -1,3 +1,22 @@
+BronxSoft Takt 1.1.67.133.1412.2026
+14. 12. 2026.
+
+NOVO
+- Faza 1: verzija se pise kao 1.F.Y.Z.DDMM.GGGG (faza, nove stvari, dorade, datum izdanja - dan pa mesec).
+- Zasto je seckalo: izvestaj sesije kaze sa cim su se zastoji poklopili (pun VRAM, disk, jezgro na 100 %, memorija, toplota) i sta je drzalo kadrove.
+- Pusti na pultu: sesija se snima sekundu po sekundu i moze da se pusti na pultu (1x, 10x, 60x, klizac).
+- Izvezi CSV: sesija kao tabela za Excel, jedan red u sekundi.
+- Oznaka sesije ("FSR ukljucen", "novi drajver") i poredjenje sesija sa tom oznakom.
+- MASTER kanal: ukupna potrosnja procesora i graficke i najtopliji deo racunara.
+- Profili pulta "Rad" i "Igranje" (utisani kanali i solo); pult moze sam da predje na "Igranje" dok igra traje.
+- Izvestaj o racunaru (Podesavanja, O programu): jedan tekstualni fajl za probu na drugom racunaru, bez imena korisnika i racunara.
+- Pomoc sa pretragom: 21 odeljak, pretraga bez kvacica.
+
+DORADE
+- Ispravka: tri reda izvestaja sesije bila su na srpskom u engleskom programu.
+- Pomoc je tacnija (opcija Scene je u odeljku Prozor i traka).
+- Svi novi delovi su prevedeni na engleski.
+
 BronxSoft Takt 1.0.58.130.1211.2026
 11. 12. 2026.
 

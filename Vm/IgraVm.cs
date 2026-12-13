@@ -65,6 +65,9 @@ public sealed class IgraVm : ObservableObject
 
     /// <summary>Frames that stalled in the last second, as the service counted them.</summary>
     public int PoslednjiZastoji { get; private set; }
+
+    /// <summary>The longest frame of the last second, in milliseconds (the session's recording keeps it).</summary>
+    public double? NajviseMs { get; private set; }
     public Protokol.BrojacZastoja? BrojacZastoja { get; private set; }
 
     /// <summary>"2 zastoja u poslednjih 60 s", or "bez zastoja" when the game runs smooth.</summary>
@@ -125,7 +128,8 @@ public sealed class IgraVm : ObservableObject
         _fps = igra.Fps;
         _low1 = igra.Low1 > 0 ? igra.Low1 : null;
         _frametime = igra.ProsekMs > 0 ? igra.ProsekMs : null;
-        Frametime.Dodaj(igra.NajviseMs > 0 ? igra.NajviseMs : null);
+        NajviseMs = igra.NajviseMs > 0 ? igra.NajviseMs : null;
+        Frametime.Dodaj(NajviseMs);
 
         PoslednjiZastoji = igra.Zastoji;
         BrojacZastoja = igra.Brojac;

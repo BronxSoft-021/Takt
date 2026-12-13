@@ -43,6 +43,48 @@ public partial class EkranSesija : UserControl
         Izvestaj.HorizontalAlignment = siroko ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
     }
 
+    /// <summary>"Pusti na pultu": the console plays the session; a reason in a box when it cannot.</summary>
+    private void NaPusti(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SesijeVm vm) return;
+        if (vm.Pusti() is { } razlog)
+            MessageBox.Show(Window.GetWindow(this)!, razlog, Tekst.T("Pusti na pultu"), MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    /// <summary>"Izvezi CSV": the recording as a table for Excel, where the person chooses.</summary>
+    private void NaCsv(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SesijeVm { Zapis: { } fajl, Izabrana: { } sesija }) return;
+        var dijalog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = sesija.Osnova + ".csv",
+            Filter = Tekst.T("CSV tabela") + " (*.csv)|*.csv",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        if (dijalog.ShowDialog(Window.GetWindow(this)) != true) return;
+
+        try
+        {
+            ZapisSesije.Ucitaj(fajl).IzveziCsv(dijalog.FileName);
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Izvoz CSV", ex);
+            MessageBox.Show(Window.GetWindow(this)!, Tekst.T("Izvoz nije uspeo: ") + ex.Message, Tekst.T("Izvezi CSV"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void NaOznakuGotovo(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) =>
+        (DataContext as SesijeVm)?.SacuvajOznaku();
+
+    private void NaOznakuTaster(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        (DataContext as SesijeVm)?.SacuvajOznaku();
+        e.Handled = true;
+    }
+
     /// <summary>A row of the game's table: its report beside or under it.</summary>
     private void NaRed(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {

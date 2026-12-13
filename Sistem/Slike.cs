@@ -45,6 +45,30 @@ public static class Slike
                 Sacuvaj(prozor, Path.Combine(folder, "Nedelje.png"));
             }
 
+            // The report's lower half: why it stuttered, the label, playback and CSV (14. 12. 2026).
+            if (vm.Prikaz is SesijeVm sesije2)
+            {
+                sesije2.Pogled = SesijeVm.Pogledi[0];
+                await Task.Delay(300);
+                if (Prvi<Takt.Prikaz.EkranSesija>(prozor) is { } ekranSesija)
+                {
+                    ekranSesija.OdeljakUzroka.BringIntoView();
+                    await Task.Delay(400);
+                    Sacuvaj(prozor, Path.Combine(folder, "Uzroci.png"));
+                }
+
+                // A probe session played on the console, ten times faster, a while in.
+                sesije2.Pusti();
+                if (vm.Reprodukcija is { } r)
+                {
+                    r.Pozicija = 47 * 60;
+                    r.Brzina = ReprodukcijaVm.Brzine[1];
+                    await Task.Delay(1500);
+                    Sacuvaj(prozor, Path.Combine(folder, "Reprodukcija.png"));
+                    vm.ZavrsiReprodukciju();
+                }
+            }
+
             vm.PrikaziPodesavanja();
             await Task.Delay(400);
             Sacuvaj(prozor, Path.Combine(folder, "Podesavanja.png"));
@@ -68,6 +92,9 @@ public static class Slike
             vm.PomocOtvorena = true;
             await Task.Delay(400);
             Sacuvaj(prozor, Path.Combine(folder, "Pomoc.png"));
+            vm.PomocUpit = "vram";
+            await Task.Delay(400);
+            Sacuvaj(prozor, Path.Combine(folder, "Pomoc-pretraga.png"));
             vm.PomocOtvorena = false;
 
             // The Scene, as on the second screen (the window is maximized on the screen it is on).
@@ -90,13 +117,17 @@ public static class Slike
     }
 
     /// <summary>The first <typeparamref name="T"/> under the settings screen.</summary>
-    private static T? Nadji<T>(DependencyObject koren) where T : DependencyObject
+    private static T? Nadji<T>(DependencyObject koren) where T : DependencyObject =>
+        Nadji<T, Takt.Prikaz.EkranPodesavanja>(koren);
+
+    /// <summary>The first <typeparamref name="T"/> under the first <typeparamref name="TEkran"/>.</summary>
+    private static T? Nadji<T, TEkran>(DependencyObject koren) where T : DependencyObject where TEkran : DependencyObject
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(koren); i++)
         {
             var dete = VisualTreeHelper.GetChild(koren, i);
-            if (dete is Takt.Prikaz.EkranPodesavanja ekran) return Prvi<T>(ekran);
-            if (Nadji<T>(dete) is { } nadjen) return nadjen;
+            if (dete is TEkran ekran) return Prvi<T>(ekran);
+            if (Nadji<T, TEkran>(dete) is { } nadjen) return nadjen;
         }
         return null;
     }

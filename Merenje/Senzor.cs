@@ -8,6 +8,9 @@ public enum Grupa
     Memorija,
     Diskovi,
     Hladjenje,
+
+    /// <summary>The master channel: values worked out from the others (14. 12. 2026), never read from a part.</summary>
+    Master,
 }
 
 /// <summary>

@@ -10,6 +10,21 @@ public static partial class Izmene
     private static readonly (string[] Nove, string[] Dorade)[] PoEngleski =
     [
         ([
+            "**Phase 1**: the version is now written as 1.F.Y.Z.DDMM.YYYY. F is the phase, Y counts every new thing since the start, Z every polish, and the release date comes last (day, then month).",
+            "**Why it stuttered**: for every stall Takt remembers whether VRAM was full, whether the game was reading from its drive, whether a core was at 100 %, whether memory was nearly full and whether a part was at its heat limit. The session report names a cause when the stalls clearly leaned on it, with advice on what helps, and says what held the frames (graphics card, processor or a limit).",
+            "**Play on the console**: every session is also recorded second by second, and a button in the report plays it on the console. The meters, the lights and the Game channel move as they did then, at 1×, 10× and 60×, with a slider to jump anywhere.",
+            "**Export CSV**: a session as a table for Excel, one row per second with frames, stalls and every sensor.",
+            "**Session label**: a short note (“FSR on”, “new driver”) on a session, shown in the game's table and in a comparison of the sessions with that label against the rest.",
+            "**MASTER channel** at the end of the console: the total power of the processor and the graphics card in watts, and the hottest part of the computer.",
+            "**Console profiles** “Work” and “Gaming”: each remembers its own muted channels and the channel in solo. The console can switch to “Gaming” by itself while a game runs (Settings, Window and tray).",
+            "**Computer report** (Settings, About): one text file with the version, the monitoring state, every sensor and the end of the log, without the user's or the computer's name, for trying Takt on another computer.",
+            "**Help with search**: 21 sections (first steps, profiles, master, why it stuttered, playback, settings, questions, terms…) and a search field that ignores accents and marks what it found.",
+        ], [
+            "Fix: in the English program three lines of the session report (hottest processor, hottest graphics card, busiest core) were in Serbian.",
+            "The help is more accurate: “Open the Scene when a game starts” is under Window and tray, not Games.",
+            "Every new part is translated into English.",
+        ]),
+        ([
             "**Takt 1.0**: the program is out of alpha. The version is now written as 1.0.Y.Z.MMDD.YYYY: Y counts every new thing since the start, Z every polish, and the release date comes last.",
             "**Help**: the “?” button in the header (and the “Help →” link in Settings) explains the console, the clip lights, the Scene, FPS and games, sessions, the on-demand display, full monitoring, the tray, the keys and the data.",
             "**Setup in English and Serbian**: the Setup asks for a language first, and its choices and messages follow it.",

@@ -21,16 +21,19 @@ public static class IzmeneTestovi
         var puna = Regex.Match(tekst, @"<InformationalVersion>([^<]+)</InformationalVersion>");
         Proveri.Jednako(puna.Groups[1].Value.Trim(), Izmene.Trenutna.Broj, "puna verzija u Takt.csproj i prva u Istoriji");
 
-        // From 1.0 on (11. 12. 2026) there is no phase, and the number is 1.0.Y.Z.MMDD.YYYY.
-        Proveri.Jednako("", Izmene.Trenutna.Faza, "1.0 nema fazu");
+        // From 14. 12. 2026 the number is 1.F.Y.Z.DDMM.YYYY, F being the phase; 1.0 itself (phase 0) was MMDD.
+        var faza = Izmene.Trenutna.BrojFaze;
+        Proveri.Da(faza is >= 1, "trenutna verzija ima broj faze");
 
         // The number is the sum of the history: it is never written by hand.
         int novih = Izmene.Spisak.Sum(u => u.Nove.Length);
         int dorada = Izmene.Spisak.Sum(u => u.Dorade.Length);
         var dan = Izmene.Datum(Izmene.Trenutna.Datum);
         Proveri.Da(dan is not null, "datum prve verzije se čita");
-        Proveri.Jednako($"1.0.{novih}.{dorada}.{dan:MMdd}.{dan:yyyy}", Izmene.Trenutna.Broj, "broj je zbir cele istorije i datum");
-        Proveri.Jednako($"1.0.{novih}.{dorada}", Izmene.Trenutna.BrojFajla, "broj za Windows ima četiri dela");
+        Proveri.Jednako($"1.{faza}.{novih}.{dorada}.{dan:ddMM}.{dan:yyyy}", Izmene.Trenutna.Broj, "broj je zbir cele istorije i datum");
+        Proveri.Jednako($"1.{faza}.{novih}.{dorada}", Izmene.Trenutna.BrojFajla, "broj za Windows ima četiri dela");
+        var izdanje = Izmene.Spisak.First(u => u.Faza == "");
+        Proveri.Jednako("1.0.58.130.1211.2026", izdanje.Broj, "objavljeno izdanje 1.0 zadržava svoj broj");
         var alfa = Izmene.Spisak.First(u => u.Faza == "alfa");
         Proveri.Da(alfa.Broj.StartsWith("0.") && alfa.Broj == alfa.BrojFajla, "stare verzije ostaju 0.Y.Z");
         Proveri.Da(novih > 0, "istorija ima bar jednu novu stvar");

@@ -4,8 +4,8 @@
 
 ; Ver is the program's full version (1.0.Y.Z.MMDD.YYYY, Izmene.cs); Windows holds only four parts, so the
 ; file version is VerBroj. The file is UTF-8 with a BOM, so the Serbian texts keep their letters.
-#define Ver "1.0.58.130.1211.2026"
-#define VerBroj "1.0.58.130"
+#define Ver "1.1.67.133.1412.2026"
+#define VerBroj "1.1.67.133"
 
 [Setup]
 AppId={{8E4C1D62-77A5-4B21-9E3C-5A1B7D0F2C64}

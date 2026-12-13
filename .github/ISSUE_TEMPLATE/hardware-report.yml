@@ -1,0 +1,46 @@
+name: Hardware report / Izveštaj o hardveru
+description: How Takt runs on your computer - missing sensors, odd names, wrong values. / Kako Takt radi na tvom računaru.
+title: "[Hardware] "
+labels: ["hardware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying Takt on your hardware. In Takt open **Settings → About → Computer report →**, read the saved text file, and drag it into the box below. Your user name and computer name are already replaced with `<…>`.
+
+        Hvala što probaš Takt na svom hardveru. U Taktu otvori **Podešavanja → O programu → Izveštaj o računaru →**, pročitaj sačuvani tekstualni fajl i prevuci ga u polje ispod. Ime korisnika i računara su već zamenjeni sa `<…>`.
+  - type: input
+    id: hardware
+    attributes:
+      label: Processor, graphics card, motherboard / Procesor, grafička, ploča
+      placeholder: "Intel Core i5-12400F, NVIDIA RTX 3060, MSI B660 (desktop)"
+    validations:
+      required: true
+  - type: dropdown
+    id: vrsta
+    attributes:
+      label: Computer / Računar
+      options:
+        - Desktop
+        - Laptop
+    validations:
+      required: true
+  - type: textarea
+    id: sta
+    attributes:
+      label: What works and what does not / Šta radi, a šta ne
+      description: Missing temperatures, FPS, fans, a channel that stays empty, wrong numbers… / Fali temperatura, FPS, ventilatori, prazan kanal, pogrešni brojevi…
+    validations:
+      required: true
+  - type: textarea
+    id: izvestaj
+    attributes:
+      label: Computer report / Izveštaj o računaru
+      description: Drag the .txt file here. / Prevuci .txt fajl ovde.
+    validations:
+      required: false
+  - type: input
+    id: verzija
+    attributes:
+      label: Takt version / Verzija Takta
+      placeholder: "1.1.67.133.1412.2026"

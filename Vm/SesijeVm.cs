@@ -6,7 +6,13 @@ namespace Takt.Vm;
 
 /// <summary>One session as a row of its game's table; a click on it shows its report.</summary>
 public sealed record RedPoredjenja(IzvestajSesije Sesija, string Datum, string Trajanje, string Fps, string Low, string Gpu,
-    string Struja, string Drajver, bool Ova, bool NoviDrajver);
+    string Struja, string Drajver, bool Ova, bool NoviDrajver)
+{
+    /// <summary>The person's label, shown in the driver's column when there is one.</summary>
+    public string DrajverIliOznaka => Sesija.Oznaka ?? Drajver;
+
+    public bool ImaOznaku => Sesija.Oznaka is not null;
+}
 
 /// <summary>
 /// One game in the list on the left (30. 11. 2026, the user's wish): every session of it together - how many, how
@@ -122,10 +128,55 @@ public sealed class SesijeVm : ObservableObject
 
     /// <param name="nijeIgra">Marks a program "not a game" (and optionally moves its sessions to the Recycle Bin);
     /// gives back the sessions that are left.</param>
-    public SesijeVm(IEnumerable<IzvestajSesije> sesije, Func<string, bool, IReadOnlyList<IzvestajSesije>>? nijeIgra = null)
+    private readonly SnimacSesije? _snimac;
+    private readonly Func<IzvestajSesije, string, string?>? _pusti;
+    private string _oznaka = "";
+
+    /// <param name="snimac">The recorder whose files these are: labels are saved and recordings found through it
+    /// (null for probe sessions, which have no files).</param>
+    /// <param name="pusti">Plays a session on the console; gives a reason when it cannot.</param>
+    public SesijeVm(IEnumerable<IzvestajSesije> sesije, Func<string, bool, IReadOnlyList<IzvestajSesije>>? nijeIgra = null,
+        SnimacSesije? snimac = null, Func<IzvestajSesije, string, string?>? pusti = null)
     {
         _nijeIgra = nijeIgra;
+        _snimac = snimac;
+        _pusti = pusti;
         Napuni(sesije);
+    }
+
+    /// <summary>The chosen session has a second-by-second recording: it can be played and exported.</summary>
+    public string? Zapis => Izabrana is { } s ? _snimac?.Zapis(s) : null;
+
+    public bool ImaZapis => Zapis is not null;
+
+    /// <summary>Sessions recorded from 14. 12. 2026 on say why they stuttered.</summary>
+    public bool ImaUzroke => Izabrana?.Uzroci is { } u && u.Objasnjenje.Count > 0;
+
+    /// <summary>Plays the chosen session on the console; a reason when it cannot (shown to the person).</summary>
+    public string? Pusti() => Izabrana is { } s && Zapis is { } fajl && _pusti is { } pusti ? pusti(s, fajl) : null;
+
+    /// <summary>The label being typed for the chosen session; saved by <see cref="SacuvajOznaku"/>.</summary>
+    public string Oznaka
+    {
+        get => _oznaka;
+        set => SetProperty(ref _oznaka, value ?? "");
+    }
+
+    /// <summary>Labels can be written only to sessions that have a file (not the probe ones).</summary>
+    public bool MozeOznaka => _snimac is not null;
+
+    /// <summary>Writes the label into the chosen session's report and shows the list again with it.</summary>
+    public void SacuvajOznaku()
+    {
+        if (_snimac is null || Izabrana is not { } ova) return;
+        var nova = _oznaka.Trim();
+        if (nova == (ova.Oznaka ?? "")) return;
+        if (_snimac.Oznaci(ova, nova) is not { } sacuvana) return;
+
+        var igra = IzabranaIgra?.Ime;
+        Napuni(_snimac.Ucitaj());
+        IzabranaIgra = Igre.FirstOrDefault(i => i.Ime == igra) ?? IzabranaIgra;
+        Izabrana = IzabranaIgra?.Sesije.FirstOrDefault(s => s.Pocetak == sacuvana.Pocetak) ?? Izabrana;
     }
 
     /// <summary>Games, the one played last first.</summary>
@@ -152,6 +203,10 @@ public sealed class SesijeVm : ObservableObject
             OnPropertyChanged(nameof(Poredjenje));
             OnPropertyChanged(nameof(ImaPoredjenje));
             OnPropertyChanged(nameof(NaslovSesije));
+            OnPropertyChanged(nameof(Zapis));
+            OnPropertyChanged(nameof(ImaZapis));
+            OnPropertyChanged(nameof(ImaUzroke));
+            Oznaka = value?.Oznaka ?? "";
         }
     }
 
@@ -222,6 +277,17 @@ public sealed class SesijeVm : ObservableObject
             var gpu = ostale.Where(s => s.NajGpu is not null).Select(s => s.NajGpu!.Value).ToList();
             if (ova.NajGpu is { } g && gpu.Count > 0)
                 recenice.Add(Razlika(Tekst.T("Grafička najtoplija"), g, gpu.Average(), "°C", 1));
+
+            // The person's label: the sessions that carry it against the rest ("FSR uključen" against without).
+            if (ova.Oznaka is { } oznaka)
+            {
+                var sa = Iste.Where(s => s.Oznaka == oznaka).ToList();
+                var bez = Iste.Where(s => s.Oznaka != oznaka).ToList();
+                if (bez.Count > 0)
+                    recenice.Add(Tekst.P("Sa oznakom „{0}“ ({1}): prosečno {2} FPS, 1% low {3}. Ostale ({4}): {5} FPS, 1% low {6}.",
+                        oznaka, BrojSesija(sa.Count), sa.Average(s => s.ProsekFps).ToString("0"), sa.Average(s => s.Low1).ToString("0"),
+                        BrojSesija(bez.Count), bez.Average(s => s.ProsekFps).ToString("0"), bez.Average(s => s.Low1).ToString("0")));
+            }
 
             var pre = Iste.SkipWhile(s => !ReferenceEquals(s, ova)).Skip(1).FirstOrDefault();
             if (ova.Drajver is not null && pre?.Drajver is not null && ova.Drajver != pre.Drajver)

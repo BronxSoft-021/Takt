@@ -38,8 +38,20 @@ public sealed class Podesavanja
     /// <summary>"sr" (Serbian) or "en" (English). Takes effect at the next start, like the driver.</summary>
     public string Jezik { get; set; } = Tekst.Srpski;
 
-    /// <summary>Channels the user muted (M) on the console, by <c>KanalVm.Kljuc</c>.</summary>
+    /// <summary>Channels the user muted (M) on the console, by <c>KanalVm.Kljuc</c>: those of the profile in use.</summary>
     public List<string> Utisani { get; set; } = [];
+
+    /// <summary>
+    /// Console profiles (14. 12. 2026), like scenes on a mixing desk: "Rad" and "Igranje", each with its own muted
+    /// channels and its own channel in solo. <see cref="Utisani"/> is always the profile in use; the others wait here.
+    /// </summary>
+    public string Profil { get; set; } = "Rad";
+
+    public Dictionary<string, List<string>> ProfiliUtisani { get; set; } = [];
+    public Dictionary<string, string> ProfiliSolo { get; set; } = [];
+
+    /// <summary>The console takes the "Igranje" profile while a game runs, and goes back after it.</summary>
+    public bool ProfilSaIgre { get; set; }
 
     // Where the window was: in DIPs, as WPF measures it. Zeroes mean "first run, use the built-in size".
     public double ProzorLevo { get; set; }
@@ -133,6 +145,8 @@ public sealed class Podesavanja
     {
         var kopija = (Podesavanja)MemberwiseClone();
         kopija.Utisani = [.. Utisani];
+        kopija.ProfiliUtisani = ProfiliUtisani.ToDictionary(p => p.Key, p => p.Value.ToList());
+        kopija.ProfiliSolo = new Dictionary<string, string>(ProfiliSolo);
         kopija.NisuIgre = [.. NisuIgre];
         kopija.SuIgre = [.. SuIgre];
         return kopija;
@@ -146,6 +160,9 @@ public sealed class Podesavanja
         if (Jezik is not (Tekst.Srpski or Tekst.Engleski)) Jezik = Tekst.Srpski;
         if (!Vm.KanalVm.VrsteDiskova.Contains(DiskMetar)) DiskMetar = "Temperatura";
         Utisani ??= [];
+        ProfiliUtisani ??= [];
+        ProfiliSolo ??= [];
+        if (Profil is not ("Rad" or "Igranje")) Profil = "Rad";
         NisuIgre ??= [];
         SuIgre ??= [];
         if (double.IsNaN(CenaKwh) || CenaKwh is < 0 or > 1000) CenaKwh = 12;

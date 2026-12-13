@@ -91,7 +91,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     /// A made-up 70-minute session for probe runs: steady at first, then the VRAM fills after 45 minutes and the
     /// stutters begin - the story the curve is there to tell. Public for a test.
     /// </summary>
-    public static IzvestajSesije ProbnaSesija(DateTime pocetak, string ime = "Probna igra", double brzina = 1)
+    public static IzvestajSesije ProbnaSesija(DateTime pocetak, string ime = "Probna igra", double brzina = 1, string? oznaka = null)
     {
         var kriva = new SakupljacKrive();
         double zbir = 0, low = double.MaxValue;
@@ -110,9 +110,220 @@ public sealed class ProzorVm : ObservableObject, IDisposable
                 pun ? 96 + s % 3 : 70 + s / 120.0, z);
         }
 
+        int citanih = sekundi / 2;
+        var uzroci = new UzrociZastoja(zastoji, citanih, (int)(zastoji * 0.82), 760, 2, 140, (int)(zastoji * 0.12), 90,
+            0, 0, 0, 0, 97.4, 38.5);
         return new IzvestajSesije(ime, pocetak, sekundi, zbir / (sekundi / 2.0), 31, zastoji,
-            73.5, pocetak.AddMinutes(52), 68.2, pocetak.AddMinutes(61), 84, 25 * 60, "jezgro 3", 88, 0,
-            420, 180, "AMD Adrenalin 26.11.2", kriva.Gotova(), "Viber 1,0 GB VRAM · Edge 920 MB VRAM");
+            73.5, pocetak.AddMinutes(52), 68.2, pocetak.AddMinutes(61), 84, 25 * 60, Tekst.P("jezgro {0}", 3), 88, 0,
+            420, 180, "AMD Adrenalin 26.11.2", kriva.Gotova(), "Viber 1,0 GB VRAM · Edge 920 MB VRAM",
+            uzroci, oznaka);
+    }
+
+    /// <summary>
+    /// "Izveštaj o računaru" (14. 12. 2026): one text file a friend can send back - the program, Windows, the
+    /// monitoring state, every sensor with its value, lowest and highest, and the end of the log. Nothing personal:
+    /// the user name and the computer's name are replaced wherever they appear (paths in the log).
+    /// </summary>
+    public string IzvestajORacunaru()
+    {
+        var sb = new System.Text.StringBuilder();
+        void Red(string tekst = "") => sb.AppendLine(tekst);
+
+        Red("BronxSoft Takt · " + Tekst.T("izveštaj o računaru"));
+        Red(new string('=', 60));
+        Red($"Takt:        {Izmene.Trenutna.Broj}");
+        Red($"Windows:     {Environment.OSVersion.VersionString} ({(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")})");
+        Red($".NET:        {Environment.Version}");
+        Red($"{Tekst.T("Procesor")}:    {ImeProcesora()}");
+        Red($"{Tekst.T("Jezik")}:       {(Tekst.JeEngleski ? "English" : "Srpski")}");
+        Red($"{Tekst.T("Izvor")}:       {_nadzor?.Izvor.Naziv ?? "-"} ({_nadzor?.Izvor.Senzori.Count ?? 0} {Tekst.T("senzora")})");
+        Red($"{Tekst.T("Stanje")}:      {Stanje}");
+        Red($"PawnIO:      {PawnIo.Stanje}");
+        Red($"{Tekst.T("Prava")}:       {Admin.Stanje}");
+        Red($"FPS:         {KadroviTekst} · {KadroviOpis}");
+        Red($"{Tekst.T("Probni podaci")}: {(_rad.ProbniPodaci ? Tekst.T("da") : Tekst.T("ne"))}");
+        Red();
+
+        Red(Tekst.T("SENZORI") + "  (" + Tekst.T("grupa | uređaj | ime | sada | najmanje | najviše | ključ") + ")");
+        Red(new string('-', 60));
+        if (_nadzor is { } nadzor)
+        {
+            var (snimak, najmanje, najvise) = nadzor.Stanje();
+            var senzori = nadzor.Izvor.Senzori;
+            string V(double?[]? niz, int i, Jedinica j) =>
+                niz is not null && i < niz.Length && niz[i] is { } v ? Format.Vrednost(v, j) : "-";
+            for (int i = 0; i < senzori.Count; i++)
+            {
+                var s = senzori[i];
+                Red($"{s.Grupa} | {s.Uredjaj} | {s.Ime} | {V(snimak?.Vrednosti, i, s.Jedinica)} | {V(najmanje, i, s.Jedinica)} | {V(najvise, i, s.Jedinica)} | {s.Kljuc.Tekst}");
+            }
+        }
+        Red();
+
+        Red(Tekst.T("PULT"));
+        Red(new string('-', 60));
+        foreach (var k in Kanali)
+            Red($"{k.Naslov}: {k.Uredjaj}" + (k.Prazan ? "  (" + Tekst.T("prazan") + ")" : ""));
+        Red();
+
+        Red(Tekst.T("DNEVNIK (poslednjih 80 redova)"));
+        Red(new string('-', 60));
+        try
+        {
+            if (File.Exists(Putanje.Greske))
+            {
+                using var tok = new FileStream(Putanje.Greske, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var citac = new StreamReader(tok);
+                var redovi = citac.ReadToEnd().Split('\n');
+                foreach (var r in redovi.TakeLast(80)) Red(r.TrimEnd('\r'));
+            }
+        }
+        catch (Exception ex)
+        {
+            Red(ex.Message);
+        }
+
+        return Bezlicno(sb.ToString());
+    }
+
+    /// <summary>The person's user name, profile folder and computer name out of a text that leaves the computer. Public for a test.</summary>
+    public static string Bezlicno(string tekst)
+    {
+        var profil = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (profil.Length > 3) tekst = tekst.Replace(profil, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+        foreach (var ime in new[] { Environment.UserName, Environment.MachineName }.Where(i => i.Length >= 3))
+            tekst = System.Text.RegularExpressions.Regex.Replace(tekst, System.Text.RegularExpressions.Regex.Escape(ime), "<…>",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return tekst;
+    }
+
+    private static string ImeProcesora()
+    {
+        try
+        {
+            using var kljuc = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            return (kljuc?.GetValue("ProcessorNameString") as string)?.Trim() ?? "-";
+        }
+        catch
+        {
+            return "-";
+        }
+    }
+
+    /// <summary>The master strip at the right end of the console; null when the parts give no power or heat.</summary>
+    private MasterKanal? _master;
+
+    private ReprodukcijaVm? _reprodukcija;
+    private System.Windows.Threading.DispatcherTimer? _tajmerReprodukcije;
+
+    /// <summary>A recorded session played on the console; null while the console shows the live readings.</summary>
+    public ReprodukcijaVm? Reprodukcija
+    {
+        get => _reprodukcija;
+        private set
+        {
+            if (!SetProperty(ref _reprodukcija, value)) return;
+            OnPropertyChanged(nameof(Reprodukuje));
+        }
+    }
+
+    public bool Reprodukuje => _reprodukcija is not null;
+
+    /// <summary>
+    /// "Pusti na pultu" from a session's report: the console shows that game second by second. Not while a game
+    /// is being recorded - the recorder reads the console, and it would record the playback.
+    /// </summary>
+    public string? Pusti(IzvestajSesije izvestaj, string fajl)
+    {
+        if (Sesija.Snima) return Tekst.T("Dok se igra snima, reprodukcija čeka da se igra završi.");
+        if (!File.Exists(fajl)) return Tekst.T("Za ovu sesiju nema snimka sekundu po sekundu.");
+
+        ZapisSesije zapis;
+        try
+        {
+            zapis = ZapisSesije.Ucitaj(fajl);
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Čitanje snimka sesije", ex);
+            return Tekst.T("Snimak sesije ne može da se pročita. Detalji su u dnevniku.");
+        }
+
+        Reprodukcija = new ReprodukcijaVm(zapis);
+        Scena = false;
+        var nazad = _prePodesavanja ?? Kanali.FirstOrDefault(k => !k.Prazan) ?? Kanali.FirstOrDefault();
+        if (nazad is not null) Kanal = nazad;
+        _tajmerReprodukcije ??= new System.Windows.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(250),
+            System.Windows.Threading.DispatcherPriority.Normal, (_, _) =>
+            {
+                if (Reprodukcija is not { } r) return;
+                r.Napred(0.25);
+                Osvezi();
+            }, _dispatcher);
+        _tajmerReprodukcije.Start();
+        Osvezi();
+        return null;
+    }
+
+    /// <summary>Back to the live readings.</summary>
+    public void ZavrsiReprodukciju()
+    {
+        if (Reprodukcija is null) return;
+        _tajmerReprodukcije?.Stop();
+        Reprodukcija = null;
+        Igra.Postavi(null);
+        Osvezi();
+    }
+
+    /// <summary>
+    /// One step of the playback: the recording on the console and on the Game channel. The live side still
+    /// watches for a game: one that starts ends the playback, so the recorder gets the real console back.
+    /// </summary>
+    private void OsveziReprodukciju(ReprodukcijaVm r)
+    {
+        var crtaju = _pomocnik is { } izvor ? izvor.Igre
+            : _kadrovi is { } kadrovi ? kadrovi.Stanje().ToArray()
+            : null;
+        if (crtaju is not null && _birac.Izaberi(crtaju) is not null)
+        {
+            ZavrsiReprodukciju();
+            return;
+        }
+
+        var (snimak, najmanje, najvise) = r.Stanje(_nadzor!.Izvor.Senzori);
+        if (_master is { } master) (snimak, najmanje, najvise) = master.Dopuni(snimak, najmanje, najvise);
+        Vreme = snimak.Vreme.ToString("HH:mm:ss");
+        var sada = DateTime.Now;
+        bool tabela = sada - _poslednjaTabela >= TabelaNa;
+        if (tabela) _poslednjaTabela = sada;
+        foreach (var kanal in Kanali)
+            kanal.Osvezi(snimak, najmanje, najvise, sada, tabela && ReferenceEquals(kanal, Kanal));
+        Igra.Postavi(r.Kadrovi());
+    }
+
+    /// <summary>
+    /// A made-up second-by-second recording for a probe session: every sensor of the console around its value
+    /// now, with slow waves, and the frames of <see cref="ProbnaSesija"/> (VRAM full and stalls after 45 minutes).
+    /// </summary>
+    private ZapisSesije? ProbniZapis(IzvestajSesije sesija)
+    {
+        if (_nadzor is null || _nadzor.Stanje().Snimak is not { } sada) return null;
+        var senzori = _nadzor.Izvor.Senzori;
+        var sakupljac = new SakupljacZapisa();
+        for (int s = 0; s < sesija.TrajanjeSekundi; s += 2)
+        {
+            bool pun = s > 45 * 60;
+            double fps = 72 + 6 * Math.Sin(s / 90.0) - (pun ? 9 : 0) - (s % 600 < 20 ? 14 : 0);
+            var vrednosti = new double?[senzori.Count];
+            for (int i = 0; i < senzori.Count; i++)
+                if (sada.Ovo(i) is { } v)
+                    vrednosti[i] = senzori[i].Jedinica == Jedinica.Procenat
+                        ? Math.Clamp(v * (1 + 0.15 * Math.Sin(s / 60.0 + i)) + (pun && senzori[i].Ime.Contains("VRAM") ? 30 : 0), 0, 100)
+                        : v * (1 + 0.06 * Math.Sin(s / 120.0 + i) + (pun ? 0.04 : 0));
+            sakupljac.Dodaj(s, fps, fps * (pun ? 0.45 : 0.78), pun && s % 14 == 0 ? 1 : 0, 1000 / fps * (pun ? 2.2 : 1.3),
+                new Snimak(sesija.Pocetak.AddSeconds(s), vrednosti), senzori);
+        }
+        return sakupljac.Gotov(sesija.Pocetak, sesija.Igra);
     }
 
     /// <summary>The list of past sessions, opened from the header in place of the solo panel.</summary>
@@ -131,18 +342,32 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         Kanal = null;
         // Probe runs (and the screenshots, which go to the public README) show only made-up sessions with a curve:
         // the person's own games stay out of them.
+        if (!_rad.ProbniPodaci)
+        {
+            Prikaz = new SesijeVm(Sesija.Ucitaj(), NijeIgra, Sesija, Pusti);
+            return;
+        }
+
+        // Probe sessions live in a folder of their own under %TEMP%, made fresh each time, with a made-up recording
+        // each: playback, the CSV and labels can be tried (and pictured) without touching the person's sessions.
         var danas = DateTime.Today;
-        IReadOnlyList<IzvestajSesije> sesije = _rad.ProbniPodaci
-            ?
-            [
-                ProbnaSesija(danas.AddHours(20), Tekst.T("Probna igra")),
-                ProbnaSesija(danas.AddDays(-2).AddHours(21), Tekst.T("Probna igra"), 0.92),
-                ProbnaSesija(danas.AddDays(-4).AddHours(19), Tekst.T("Druga igra"), 1.3),
-                ProbnaSesija(danas.AddDays(-9).AddHours(20), Tekst.T("Probna igra"), 1.05),
-                ProbnaSesija(danas.AddDays(-11).AddHours(18), Tekst.T("Treća igra"), 0.8),
-            ]
-            : Sesija.Ucitaj();
-        Prikaz = new SesijeVm(sesije, NijeIgra);
+        IzvestajSesije[] probne =
+        [
+            ProbnaSesija(danas.AddHours(20), Tekst.T("Probna igra")),
+            ProbnaSesija(danas.AddDays(-2).AddHours(21), Tekst.T("Probna igra"), 0.92, Tekst.T("FSR uključen")),
+            ProbnaSesija(danas.AddDays(-4).AddHours(19), Tekst.T("Druga igra"), 1.3),
+            ProbnaSesija(danas.AddDays(-9).AddHours(20), Tekst.T("Probna igra"), 1.05),
+            ProbnaSesija(danas.AddDays(-11).AddHours(18), Tekst.T("Treća igra"), 0.8),
+        ];
+        var folder = Path.Combine(Path.GetTempPath(), "BronxSoft Takt probno", "sesije");
+        try
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+        catch (IOException) { }
+        var probni = new SnimacSesije(folder);
+        foreach (var s in probne) probni.Upisi(s, ProbniZapis(s));
+        Prikaz = new SesijeVm(probni.Ucitaj(), NijeIgra, probni, Pusti);
     }
 
     /// <summary>
@@ -390,9 +615,31 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     public bool PomocOtvorena
     {
         get => _pomocOtvorena;
-        set => SetProperty(ref _pomocOtvorena, value);
+        set
+        {
+            if (!SetProperty(ref _pomocOtvorena, value)) return;
+            if (value) PomocUpit = "";
+        }
     }
     private bool _pomocOtvorena;
+    private string _pomocUpit = "";
+
+    /// <summary>What is typed in the help's search field (14. 12. 2026); empty shows the whole help.</summary>
+    public string PomocUpit
+    {
+        get => _pomocUpit;
+        set
+        {
+            if (!SetProperty(ref _pomocUpit, value ?? "")) return;
+            OnPropertyChanged(nameof(PomocOdeljci));
+            OnPropertyChanged(nameof(PomocNema));
+        }
+    }
+
+    /// <summary>The help's sections that match the search.</summary>
+    public IReadOnlyList<Pomoc.Odeljak> PomocOdeljci => Pomoc.Trazi(_pomocUpit);
+
+    public bool PomocNema => PomocOdeljci.Count == 0;
 
     private string _prava = Admin.Stanje;
 
@@ -772,7 +1019,8 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         Kanali.Clear();
         _diskIgre = null;
         _bezIgreOd = null;
-        foreach (var kanal in KanalVm.Napravi(senzori, _nadzor.Poslednji, _rad.DiskMetar))
+        _master = MasterKanal.Napravi(_nadzor.Senzori, _nadzor.Istorija.FirstOrDefault()?.Kapacitet ?? 600);
+        foreach (var kanal in KanalVm.Napravi(senzori, _nadzor.Poslednji, _rad.DiskMetar).Append(_master?.Kanal).OfType<KanalVm>())
         {
             kanal.Utisan = Podesavanja.Utisani.Contains(kanal.Kljuc);
             Kanali.Add(kanal);
@@ -783,6 +1031,86 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         if (Prikaz is not Takt.Vm.PodesavanjaVm)
             Kanal = Kanali.FirstOrDefault(k => !k.Prazan && !k.Utisan) ?? Kanali.FirstOrDefault();
         OnPropertyChanged(nameof(KanaliScene));
+    }
+
+    /// <summary>A console profile: the key kept in the settings and the name shown.</summary>
+    public sealed record ProfilPulta(string Kljuc, string Naziv)
+    {
+        public override string ToString() => Naziv;
+    }
+
+    public static readonly ProfilPulta[] ProfiliPulta = [new("Rad", Tekst.T("Rad")), new("Igranje", Tekst.T("Igranje"))];
+
+    public ProfilPulta[] OpcijeProfila => ProfiliPulta;
+
+    /// <summary>The profile in use; choosing another puts its muted channels and its solo on the console.</summary>
+    public ProfilPulta Profil
+    {
+        get => ProfiliPulta.FirstOrDefault(p => p.Kljuc == Podesavanja.Profil) ?? ProfiliPulta[0];
+        set
+        {
+            if (value is null) return;
+            _profilSam = false;
+            PromeniProfil(value.Kljuc);
+        }
+    }
+
+    /// <summary>The profile was taken by a game (<see cref="ProveriProfil"/>), and goes back when it ends.</summary>
+    private bool _profilSam;
+    private string _profilPreIgre = "Rad";
+    private DateTime? _profilBezIgreOd;
+
+    private void PromeniProfil(string novi)
+    {
+        if (novi == Podesavanja.Profil) return;
+
+        var p = Podesavanja;
+        p.ProfiliUtisani[p.Profil] = [.. p.Utisani];
+        if (_kanal is not null) p.ProfiliSolo[p.Profil] = _kanal.Kljuc;
+
+        p.Profil = novi;
+        if (p.ProfiliUtisani.TryGetValue(novi, out var utisani)) p.Utisani = [.. utisani];
+        foreach (var kanal in Kanali) kanal.Utisan = p.Utisani.Contains(kanal.Kljuc);
+
+        if (Prikaz is null or KanalVm && p.ProfiliSolo.TryGetValue(novi, out var solo) &&
+            Kanali.FirstOrDefault(k => k.Kljuc == solo) is { } soloKanal)
+            Kanal = soloKanal;
+
+        if (!ReferenceEquals(_rad, p))
+        {
+            _rad.Profil = p.Profil;
+            _rad.Utisani = [.. p.Utisani];
+            _rad.ProfiliUtisani = p.ProfiliUtisani.ToDictionary(x => x.Key, x => x.Value.ToList());
+            _rad.ProfiliSolo = new Dictionary<string, string>(p.ProfiliSolo);
+        }
+        if (!_rad.ProbniPodaci || ReferenceEquals(_rad, p)) p.Sacuvaj();
+        OnPropertyChanged(nameof(Profil));
+        OnPropertyChanged(nameof(KanaliScene));
+    }
+
+    /// <summary>
+    /// "Igranje" while a game runs, if the person asked for it: taken when the game starts, and the profile from
+    /// before given back when it has been gone as long as the Scene waits. A profile chosen by hand meanwhile stays.
+    /// </summary>
+    private void ProveriProfil(DateTime sada)
+    {
+        if (!_rad.ProfilSaIgre) return;
+        if (Igra.Aktivna)
+        {
+            _profilBezIgreOd = null;
+            if (_profilSam || Podesavanja.Profil == "Igranje") return;
+            _profilPreIgre = Podesavanja.Profil;
+            PromeniProfil("Igranje");
+            _profilSam = true;
+            return;
+        }
+
+        if (!_profilSam) return;
+        _profilBezIgreOd ??= sada;
+        if (sada - _profilBezIgreOd < AutoScena.Strpljenje) return;
+        _profilSam = false;
+        _profilBezIgreOd = null;
+        PromeniProfil(_profilPreIgre);
     }
 
     /// <summary>M on a strip: the channel folds into a narrow band, and the choice is remembered.</summary>
@@ -889,6 +1217,12 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
         var (snimak, najmanje, najvise) = _nadzor.Stanje();
         if (snimak is null) return;
+        if (Reprodukcija is { } reprodukcija)
+        {
+            OsveziReprodukciju(reprodukcija);
+            return;
+        }
+        if (_master is { } master) (snimak, najmanje, najvise) = master.Dopuni(snimak, najmanje, najvise);
 
         // The helper explains its own troubles (no driver, no permission) and the window repeats it.
         if (_nadzor.Izvor.Poruka is { } poruka) Upozorenje = poruka;
@@ -911,8 +1245,9 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         Igra.Postavi(crtaju is not null ? _birac.Izaberi(crtaju)
             : _rad.ProbniPodaci ? ProbnaIgra(snimak.Vreme) : null);
         Igre.Zapamti(crtaju, DateTime.Now);
-        Sesija?.Uzmi(Igra, Kanali, sada);
+        Sesija?.Uzmi(Igra, Kanali, sada, snimak, _nadzor.Izvor.Senzori);
         ProveriAutoScenu(sada);
+        ProveriProfil(sada);
         ProveriDiskIgre(sada);
         ProveriKadrove(sada);
         OsveziIgre();
@@ -1180,6 +1515,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _tajmerReprodukcije?.Stop();
 
         _trazenje?.Stop();
         _trazenje = null;

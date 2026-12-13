@@ -27,7 +27,10 @@ public sealed record IzvestajSesije(
     string? Drajver = null,
     // Added 30. 11. 2026: the session over time, and what held the graphics card in the background.
     KrivaSesije? Kriva = null,
-    string? Pozadina = null)
+    string? Pozadina = null,
+    // Added 14. 12. 2026: why it stuttered, and the person's own label ("FSR uključen", "novi drajver").
+    UzrociZastoja? Uzroci = null,
+    string? Oznaka = null)
 {
     /// <summary>
     /// Price of one kWh for the report's "≈ 12 din" (taxes in): set from the settings. The default is EPS' green zone,
@@ -54,6 +57,10 @@ public sealed record IzvestajSesije(
 
     public string TrajanjeTekst => Trajanje(TrajanjeSekundi);
     public string Naslov => $"{Igra} · {Format.DanGodinaVreme(Pocetak)}";
+
+    /// <summary>The file name the report and its recording share: "2026-12-14_21-05_Igra".</summary>
+    public string Osnova => $"{Pocetak:yyyy-MM-dd_HH-mm}_" +
+                            string.Concat(Igra.Select(z => Path.GetInvalidFileNameChars().Contains(z) ? '_' : z));
     public string Kratko => Tekst.P("{0} · prosek {1} FPS · 1% low {2}", TrajanjeTekst, ProsekFps.ToString("0"), Low1.ToString("0"));
 
     /// <summary>The report line by line, in plain words.</summary>
@@ -67,15 +74,16 @@ public sealed record IzvestajSesije(
                 Tekst.P("Prosečno {0} FPS, 1% low {1} FPS", ProsekFps.ToString("0"), Low1.ToString("0")),
                 Zastoji == 0 ? Tekst.T("Bez zastoja") : Tekst.P("Zastoji: {0}", Zastoji),
             };
-            if (NajCpu is { } c) redovi.Add($"Procesor najtopliji {c:0.0} °C u {NajCpuKada:HH:mm}");
-            if (NajGpu is { } g) redovi.Add($"Grafička najtoplija {g:0.0} °C u {NajGpuKada:HH:mm}" +
-                                            (NajHotspot is { } h ? $" (hotspot {h:0.0} °C)" : ""));
+            // Through the table since 14. 12. 2026: these three lines stayed in Serbian in the English program.
+            if (NajCpu is { } c) redovi.Add(Tekst.P("Procesor najtopliji {0} °C u {1}", c.ToString("0.0", Format.Kultura), $"{NajCpuKada:HH:mm}"));
+            if (NajGpu is { } g) redovi.Add(Tekst.P("Grafička najtoplija {0} °C u {1}", g.ToString("0.0", Format.Kultura), $"{NajGpuKada:HH:mm}") +
+                                            (NajHotspot is { } h ? $" (hotspot {h.ToString("0.0", Format.Kultura)} °C)" : ""));
             redovi.Add(VramPunSekundi > 0
                 ? Tekst.P("VRAM pun (95 % i više): {0} - tada igra najčešće secka", Trajanje(VramPunSekundi))
                 : Tekst.T("VRAM nijednom pun"));
             if (NajJezgro is not null)
-                redovi.Add($"Najopterećenije: {NajJezgro} do {NajJezgroProcenat:0} %" +
-                           (JezgroNa100Sekundi > 0 ? $", na 100 % ukupno {Trajanje(JezgroNa100Sekundi)} (usko grlo)" : ""));
+                redovi.Add(Tekst.P("Najopterećenije: {0} do {1} %", NajJezgro, NajJezgroProcenat.ToString("0")) +
+                           (JezgroNa100Sekundi > 0 ? Tekst.P(", na 100 % ukupno {0} (usko grlo)", Trajanje(JezgroNa100Sekundi)) : ""));
             if (Kriva?.NajgoriMinut(Pocetak) is { } najgori) redovi.Add(najgori);
             if (Pozadina is { Length: > 0 }) redovi.Add(Tekst.P("Na početku igre u pozadini: {0}", Pozadina));
             if (StrujaTekst is { } struja) redovi.Add(Tekst.P("Struja (procesor + grafička): {0}", struja));
@@ -231,7 +239,7 @@ public sealed class SnimacSesije : ObservableObject
     private string? _igra;
     private DateTime _pocetak, _poslednje;
     private double _zbirFps;
-    private int _uzoraka, _zastoji;
+    private int _uzoraka, _zastoji, _poslednjiZastoji;
     private double _vramPun, _jezgroNa100;
     private bool _bioPunVram, _biloPunoJezgro;
     private Protokol.BrojacZastoja? _brojacZastoja;
@@ -246,6 +254,8 @@ public sealed class SnimacSesije : ObservableObject
     private Task<string?>? _drajver;
     private Task<string>? _pozadina;
     private readonly SakupljacKrive _kriva = new();
+    private readonly SakupljacUzroka _uzroci = new();
+    private readonly SakupljacZapisa _zapis = new();
     private string _pozadinaTekst = "";
 
     /// <summary>
@@ -295,7 +305,9 @@ public sealed class SnimacSesije : ObservableObject
     public event Action<string>? CuvanjeNijeUspelo;
 
     /// <summary>One reading.</summary>
-    public void Uzmi(IgraVm igra, IEnumerable<KanalVm> kanali, DateTime sada)
+    /// <param name="snimak">Every sensor's value at this reading, with <paramref name="senzori"/> the source's list:
+    /// the second-by-second recording that the console plays back. Without them only the report is made.</param>
+    public void Uzmi(IgraVm igra, IEnumerable<KanalVm> kanali, DateTime sada, Snimak? snimak = null, IReadOnlyList<Senzor>? senzori = null)
     {
         if (igra.Aktivna && igra.Fps is { } fps)
         {
@@ -321,6 +333,7 @@ public sealed class SnimacSesije : ObservableObject
             if (Pozadina.Length == 0 && _pozadina is { IsCompletedSuccessfully: true } p && p.Result.Length > 0)
                 Pozadina = Takt.Tekst.P("U pozadini: {0}", p.Result);
             Dodaj(fps, igra, kanali, sada);
+            _zapis.Dodaj((sada - _pocetak).TotalSeconds, fps, igra.Low1, _poslednjiZastoji, igra.NajviseMs, snimak, senzori);
             Tekst = Takt.Tekst.P("snima sesiju {0}", Formatiraj(sada - _pocetak));
             return;
         }
@@ -341,7 +354,9 @@ public sealed class SnimacSesije : ObservableObject
             zastoji = Math.Max(0, brojac.Ukupno - _brojacZastoja.Ukupno);
         _brojacZastoja = brojac;
         _zastoji += zastoji;
-        double? gpuTemp = null, cpuTemp = null, vramZauzece = null;
+        _poslednjiZastoji = zastoji;
+        double? gpuTemp = null, cpuTemp = null, vramZauzece = null, hotspot = null;
+        double? opterecenjeGrafike = null, opterecenjeProcesora = null, ram = null, citanjeDiska = null;
         bool punoJezgro = false;
         double sekundi = _poslednjiUzorak is { } pre ? Math.Clamp((sada - pre).TotalSeconds, 0, 10) : 0;
         if (_bioPunVram) _vramPun += sekundi;
@@ -370,11 +385,15 @@ public sealed class SnimacSesije : ObservableObject
 
         foreach (var kanal in kanali)
         {
+            if (kanal.DiskIgre is { } disk)
+                citanjeDiska = disk.Detalj.Senzori.FirstOrDefault(s => Takt.Tekst.Isto(s.Ime, "Brzina čitanja"))?.Broj;
+
             var senzori = kanal.Detalj.Senzori;
             switch (kanal.Detalj.Grupa)
             {
                 case Grupa.Procesor:
                     cpuTemp = kanal.Desni?.Senzor.Broj;
+                    opterecenjeProcesora = senzori.FirstOrDefault(s => Takt.Tekst.Isto(s.Ime, "Opterećenje procesora"))?.Broj;
                     if (kanal.Desni?.Senzor.Broj is { } c && (_najCpu is null || c > _najCpu)) { _najCpu = c; _najCpuKada = sada; }
                     if (kanal.Jezgra.Where(j => j.Broj is not null).MaxBy(j => j.Broj) is { Broj: { } p } jezgro)
                     {
@@ -386,11 +405,23 @@ public sealed class SnimacSesije : ObservableObject
                 case Grupa.Grafika:
                     gpuTemp = kanal.Desni?.Senzor.Broj;
                     vramZauzece = senzori.FirstOrDefault(s => Takt.Tekst.Isto(s.Ime, "Zauzeće VRAM"))?.Broj;
+                    opterecenjeGrafike = senzori.FirstOrDefault(s => Takt.Tekst.Isto(s.Ime, "Opterećenje"))?.Broj;
+                    hotspot = senzori.FirstOrDefault(s => Takt.Tekst.Isto(s.Ime, "Hotspot"))?.Broj;
                     if (kanal.Desni?.Senzor.Broj is { } g && (_najGpu is null || g > _najGpu)) { _najGpu = g; _najGpuKada = sada; }
                     if (senzori.FirstOrDefault(s => s.Ime == Takt.Tekst.T("Hotspot"))?.Broj is { } h && (_najHotspot is null || h > _najHotspot)) _najHotspot = h;
                     break;
+
+                case Grupa.Memorija:
+                    ram = senzori.FirstOrDefault(s => Takt.Tekst.Isto(s.Ime, "Zauzeće"))?.Broj;
+                    break;
             }
         }
+
+        // Heat: the processor at 95 °C, the graphics card at 90 °C or its hotspot at 100 °C - where parts start
+        // slowing themselves down.
+        bool toplota = cpuTemp >= 95 || gpuTemp >= 90 || hotspot >= 100;
+        _uzroci.Dodaj(zastoji, vramZauzece >= 95, punoJezgro, citanjeDiska >= SakupljacUzroka.DiskCita, ram >= 90, toplota,
+            opterecenjeGrafike, opterecenjeProcesora);
 
         _bioPunVram = vramZauzece >= 95;
         _biloPunoJezgro = punoJezgro;
@@ -402,6 +433,7 @@ public sealed class SnimacSesije : ObservableObject
         if (_igra is null) return;
 
         IzvestajSesije? izvestaj = null;
+        ZapisSesije? zapis = null;
         var trajanje = _poslednje - _pocetak;
         if (trajanje >= Najkraca && _uzoraka > 0)
         {
@@ -416,7 +448,9 @@ public sealed class SnimacSesije : ObservableObject
                 _imaSnagu && _snagaSekundi > 0 ? _energijaWh * 3600 / _snagaSekundi : null,
                 _drajver is { IsCompletedSuccessfully: true } d ? d.Result : null,
                 _kriva.Gotova(),
-                _pozadina is { IsCompletedSuccessfully: true, Result.Length: > 0 } p ? p.Result : null);
+                _pozadina is { IsCompletedSuccessfully: true, Result.Length: > 0 } p ? p.Result : null,
+                _uzroci.Gotovi());
+            zapis = _zapis.Gotov(_pocetak, _igra);
         }
 
         _igra = null;
@@ -437,13 +471,57 @@ public sealed class SnimacSesije : ObservableObject
         _drajver = null;
         _pozadina = null;
         _kriva.Ocisti();
+        _uzroci.Ocisti();
+        _zapis.Ocisti();
+        _poslednjiZastoji = 0;
         Pozadina = "";
         Tekst = "";
         OnPropertyChanged(nameof(Snima));
 
         if (izvestaj is null) return;
-        if (Sacuvaj(izvestaj)) Zavrsena?.Invoke(izvestaj);
+        if (Sacuvaj(izvestaj))
+        {
+            if (zapis is not null) SacuvajZapis(izvestaj, zapis);
+            Zavrsena?.Invoke(izvestaj);
+        }
         else CuvanjeNijeUspelo?.Invoke(izvestaj.Igra);
+    }
+
+    /// <summary>Writes a report (and its recording) made elsewhere: the probe sessions of a probe run.</summary>
+    public void Upisi(IzvestajSesije izvestaj, ZapisSesije? zapis)
+    {
+        if (Sacuvaj(izvestaj) && zapis is not null) SacuvajZapis(izvestaj, zapis);
+    }
+
+    /// <summary>The second-by-second recording beside the report; only the newest <see cref="ZapisSesije.Cuvaj"/> stay.</summary>
+    private void SacuvajZapis(IzvestajSesije izvestaj, ZapisSesije zapis)
+    {
+        try
+        {
+            zapis.Sacuvaj(Path.Combine(_folder, izvestaj.Osnova + ZapisSesije.Nastavak));
+            foreach (var stari in Directory.EnumerateFiles(_folder, "*" + ZapisSesije.Nastavak)
+                         .OrderByDescending(File.GetLastWriteTimeUtc).Skip(ZapisSesije.Cuvaj).ToList())
+                File.Delete(stari);
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Čuvanje snimka sesije", ex);
+        }
+    }
+
+    /// <summary>The session's second-by-second recording, or null when there is none (older sessions, or too old).</summary>
+    public string? Zapis(IzvestajSesije izvestaj)
+    {
+        var fajl = Path.Combine(_folder, izvestaj.Osnova + ZapisSesije.Nastavak);
+        return File.Exists(fajl) ? fajl : null;
+    }
+
+    /// <summary>The person's label on a session ("FSR uključen"): written into its report. Gives the new report.</summary>
+    public IzvestajSesije? Oznaci(IzvestajSesije izvestaj, string? oznaka)
+    {
+        oznaka = string.IsNullOrWhiteSpace(oznaka) ? null : oznaka.Trim();
+        var nova = izvestaj with { Oznaka = oznaka };
+        return Sacuvaj(nova) ? nova : null;
     }
 
     private bool Sacuvaj(IzvestajSesije izvestaj)
@@ -451,8 +529,7 @@ public sealed class SnimacSesije : ObservableObject
         try
         {
             Directory.CreateDirectory(_folder);
-            var ime = string.Concat(izvestaj.Igra.Select(z => Path.GetInvalidFileNameChars().Contains(z) ? '_' : z));
-            var fajl = Path.Combine(_folder, $"{izvestaj.Pocetak:yyyy-MM-dd_HH-mm}_{ime}.json");
+            var fajl = Path.Combine(_folder, izvestaj.Osnova + ".json");
             var privremeni = Path.Combine(_folder, $"{Guid.NewGuid():N}.tmp");
             try
             {
@@ -516,12 +593,16 @@ public sealed class SnimacSesije : ObservableObject
                     if (JsonSerializer.Deserialize<IzvestajSesije>(File.ReadAllText(fajl)) is not { } s ||
                         !s.Igra.Equals(igra, StringComparison.OrdinalIgnoreCase)) continue;
 
-                    if (uKorpu)
-                        Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(fajl,
-                            Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
-                            Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-                    else
-                        File.Delete(fajl);
+                    var snimak = Path.Combine(_folder, s.Osnova + ZapisSesije.Nastavak);
+                    foreach (var f in new[] { fajl, snimak }.Where(File.Exists))
+                    {
+                        if (uKorpu)
+                            Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(f,
+                                Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                                Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                        else
+                            File.Delete(f);
+                    }
                     obrisano++;
                 }
                 catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)

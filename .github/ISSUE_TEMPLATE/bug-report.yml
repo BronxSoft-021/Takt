@@ -1,0 +1,23 @@
+name: Bug / Greška
+description: Something does not work as the help says. / Nešto ne radi kako pomoć kaže.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: sta
+    attributes:
+      label: What happened / Šta se desilo
+      description: What you did, what you expected, what you saw. / Šta si uradio, šta si očekivao, šta se desilo.
+    validations:
+      required: true
+  - type: textarea
+    id: dnevnik
+    attributes:
+      label: Log / Dnevnik
+      description: The end of greske.log from %APPDATA%\BronxSoft Takt (Settings → Open folder), or the computer report. / Kraj greske.log ili izveštaj o računaru.
+      render: text
+  - type: input
+    id: verzija
+    attributes:
+      label: Takt version / Verzija Takta
+      placeholder: "1.1.67.133.1412.2026"

@@ -135,6 +135,18 @@ public sealed class PodesavanjaVm : ObservableObject
         }
     }
 
+    /// <summary>The console takes the "Igranje" profile while a game runs (14. 12. 2026).</summary>
+    public bool ProfilSaIgre
+    {
+        get => _podesavanja.ProfilSaIgre;
+        set
+        {
+            if (_podesavanja.ProfilSaIgre == value) return;
+            _podesavanja.ProfilSaIgre = value;
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>The quantities the drive strip can show (the same as its right-click menu), named in the chosen language.</summary>
     public OpcijaMetra[] OpcijeMetra { get; } = KanalVm.VrsteDiskova.Select(v => new OpcijaMetra(v, NazivMetra(v))).ToArray();
 

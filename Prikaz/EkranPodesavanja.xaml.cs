@@ -48,6 +48,30 @@ public partial class EkranPodesavanja : UserControl
         if (System.Windows.Window.GetWindow(this)?.DataContext is Takt.Vm.ProzorVm vm) vm.IzmeneOtvorene = true;
     }
 
+    /// <summary>"Izveštaj o računaru →": saved where the person chooses (the desktop by default), then shown in Explorer.</summary>
+    private void NaIzvestaj(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (System.Windows.Window.GetWindow(this)?.DataContext is not Takt.Vm.ProzorVm vm) return;
+        var dijalog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"Takt-{Tekst.T("izvestaj")}-{DateTime.Now:yyyy-MM-dd}.txt",
+            Filter = Tekst.T("Tekst") + " (*.txt)|*.txt",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+        };
+        if (dijalog.ShowDialog(System.Windows.Window.GetWindow(this)) != true) return;
+
+        try
+        {
+            System.IO.File.WriteAllText(dijalog.FileName, vm.IzvestajORacunaru(), new System.Text.UTF8Encoding(true));
+            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{dijalog.FileName}\"");
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Izveštaj o računaru", ex);
+            System.Windows.MessageBox.Show(System.Windows.Window.GetWindow(this)!, ex.Message, Tekst.T("Izveštaj o računaru"));
+        }
+    }
+
     private void NaPomoc(object sender, System.Windows.RoutedEventArgs e)
     {
         if (System.Windows.Window.GetWindow(this)?.DataContext is Takt.Vm.ProzorVm vm) vm.PomocOtvorena = true;
