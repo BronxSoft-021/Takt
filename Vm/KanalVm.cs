@@ -32,8 +32,11 @@ public sealed class MeracVm : ObservableObject
             _ => (0.0, 100.0),
         };
 
+        // Watts get a column only on the master strip, whose scale grows to fit (14. 12. 2026: the W column
+        // stood empty beside its own number).
         ImaSkalu = senzor.Senzor.Jedinica is Jedinica.Procenat or Jedinica.Celzijus or Jedinica.Obrtaj
-            or Jedinica.MegabajtUSekundi;
+            or Jedinica.MegabajtUSekundi
+            || senzor.Senzor.Jedinica == Jedinica.Vat && senzor.Senzor.Grupa == Grupa.Master;
     }
 
     public SenzorVm Senzor { get; }

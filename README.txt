@@ -1,3 +1,9 @@
+BronxSoft Takt 1.1.67.134.1412.2026
+14. 12. 2026.
+
+DORADE
+- Kanal MASTER: stubac sa vatima se sada crta, a ispod naslova pise "Ceo racunar".
+
 BronxSoft Takt 1.1.67.133.1412.2026
 14. 12. 2026.
 

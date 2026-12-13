@@ -9,6 +9,9 @@ public static partial class Izmene
 {
     private static readonly (string[] Nove, string[] Dorade)[] PoEngleski =
     [
+        ([], [
+            "MASTER channel: the watts column is drawn now (it stood empty beside its own number), and the strip says “Whole computer”, because “Processor + graphics” did not fit in a narrower window.",
+        ]),
         ([
             "**Phase 1**: the version is now written as 1.F.Y.Z.DDMM.YYYY. F is the phase, Y counts every new thing since the start, Z every polish, and the release date comes last (day, then month).",
             "**Why it stuttered**: for every stall Takt remembers whether VRAM was full, whether the game was reading from its drive, whether a core was at 100 %, whether memory was nearly full and whether a part was at its heat limit. The session report names a cause when the stalls clearly leaned on it, with advice on what helps, and says what held the frames (graphics card, processor or a limit).",

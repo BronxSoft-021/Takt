@@ -51,6 +51,10 @@ public static partial class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("1", "14. 12. 2026.", [],
+        [
+            "Kanal MASTER: stubac sa vatima se sada crta (stajao je prazan pored svog broja), a ispod naslova piše „Ceo računar“, jer se „Procesor + grafička“ na užem prozoru nije videlo celo.",
+        ]),
         new("1", "14. 12. 2026.",
         [
             "**Faza 1**: verzija se sada piše kao 1.F.Y.Z.DDMM.GGGG. F je broj faze, Y sve nove stvari od početka, Z sve dorade, a na kraju je datum izdanja (dan pa mesec).",

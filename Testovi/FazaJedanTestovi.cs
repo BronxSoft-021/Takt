@@ -123,6 +123,9 @@ public static class FazaJedanTestovi
         Proveri.Jednako(2, m.Snaga.Prsten.Broj, "jedan upis u grafikon po čitanju");
         m.Dopuni(new Snimak(t.AddSeconds(1), [40, 60, null, 50, 80, 75]), najmanje, najvise);
         Proveri.Jednako(2, m.Snaga.Prsten.Broj, "isto čitanje drugi put ne ulazi u grafikon");
+        Proveri.Da(m.Kanal.Meraci.All(x => x.ImaSkalu), "oba merača mastera imaju stubac (i vati)");
+        Proveri.Da(!new MeracVm(new SenzorVm(senzori[0], 0, new Prsten(10)), "W").ImaSkalu,
+            "vati procesora i dalje bez stupca");
 
         Proveri.Da(MasterKanal.Napravi([new(new SenzorKljuc(Grupa.Memorija, "RAM", "Zauzeće"), Jedinica.Procenat)], 10) is null,
             "bez potrošnje i temperature nema mastera");

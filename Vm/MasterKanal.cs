@@ -26,7 +26,7 @@ public sealed class MasterKanal
             Jedinica.Vat), n, new Prsten(kapacitet));
         Toplota = new SenzorVm(new Senzor(new SenzorKljuc(Grupa.Master, Tekst.T("Ceo računar"), Tekst.T("Najtopliji deo"), "takt/master/toplota"),
             Jedinica.Celzijus), n + 1, new Prsten(kapacitet));
-        Kanal = new KanalVm(Kljuc, "MASTER", Tekst.T("Procesor + grafička"), new EkranVm(Grupa.Master, [Snaga, Toplota]),
+        Kanal = new KanalVm(Kljuc, "MASTER", Tekst.T("Ceo računar"), new EkranVm(Grupa.Master, [Snaga, Toplota]),
             [new MeracVm(Snaga, "W"), new MeracVm(Toplota, "°C")]);
     }
 
