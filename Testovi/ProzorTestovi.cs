@@ -31,6 +31,33 @@ public static class ProzorTestovi
     /// and its status bar on a 1366×768 laptop. It is shrunk to the screen and kept inside; on two monitors the
     /// virtual desktop is wide enough, so nothing moves.
     /// </summary>
+    public static Task TemperaturaUTraci()
+    {
+        // The whole processor, not a core: Tctl/Tdie wins even when a core is hotter and listed first.
+        SenzorVm Temp(string ime, double broj, int i)
+        {
+            var s = new SenzorVm(new Merenje.Senzor(new Merenje.SenzorKljuc(Merenje.Grupa.Procesor, "Ryzen 5 5600", Tekst.T(ime), $"/amdcpu/0/temperature/{i}"),
+                Merenje.Jedinica.Celzijus), i, new Merenje.Prsten(10));
+            s.Postavi(broj, broj, broj);
+            return s;
+        }
+        var jezgro = Temp("Temperatura jezgra 1", 61, 0);
+        var ceo = Temp("Temperatura procesora", 52, 1);
+        var cpu = new KanalVm("Procesor|Ryzen 5 5600", "CPU", "Ryzen 5 5600", new EkranVm(Merenje.Grupa.Procesor, [jezgro, ceo]),
+            [new MeracVm(jezgro, "°C")]);
+        Proveri.Da(ReferenceEquals(ProzorVm.TemperaturaProcesora(cpu), ceo), "Tctl/Tdie, ne jezgro");
+        Proveri.Da(ProzorVm.TemperaturaProcesora(null) is null, "bez procesora nema broja");
+
+        // The picture: the asked size, an opaque tile, and three digits still fit.
+        foreach (var (broj, nivo, velicina) in new[] { (52, "", 16), (84, "toplo", 24), (105, "vruce", 32) })
+        {
+            using var slika = Traka.Nacrtaj(broj, nivo, velicina);
+            Proveri.Jednako(velicina, slika.Width, "širina ikonice");
+            Proveri.Da(slika.GetPixel(velicina / 2, 1).A == 255, "pločica je puna");
+        }
+        return Task.CompletedTask;
+    }
+
     public static Task MaliEkran()
     {
         var laptop = new Rect(0, 0, 1366, 728);   // the screen without the taskbar

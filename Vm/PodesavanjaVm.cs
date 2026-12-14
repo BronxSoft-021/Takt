@@ -248,6 +248,18 @@ public sealed class PodesavanjaVm : ObservableObject
         }
     }
 
+    /// <summary>The processor's temperature in the tray icon. Takes effect at the next reading.</summary>
+    public bool TemperaturaUTraci
+    {
+        get => _podesavanja.TemperaturaUTraci;
+        set
+        {
+            if (_podesavanja.TemperaturaUTraci == value) return;
+            _podesavanja.TemperaturaUTraci = value;
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Draw through the graphics card instead of the processor; takes effect at the next start.</summary>
     public bool CrtanjeGrafickom
     {

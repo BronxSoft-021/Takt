@@ -298,6 +298,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         if (tabela) _poslednjaTabela = sada;
         foreach (var kanal in Kanali)
             kanal.Osvezi(snimak, najmanje, najvise, sada, tabela && ReferenceEquals(kanal, Kanal));
+        JaviTemperaturu();
         Igra.Postavi(r.Kadrovi());
     }
 
@@ -706,6 +707,33 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
     /// <summary>Raised once when frames have not arrived for a minute while they should; the tray says it.</summary>
     public event Action<string>? KadroviNeRade;
+
+    /// <summary>
+    /// On every reading: the processor's own temperature for the icon by the clock (null when there is none, or the
+    /// user turned it off) and the processor's name. The tray redraws only when the whole degree or colour changes.
+    /// </summary>
+    public event Action<SenzorVm?, string?>? TemperaturaZaTraku;
+
+    /// <summary>
+    /// The temperature of the whole processor, not of a core (user, 14. 12. 2026): Tctl/Tdie on a Ryzen, the package
+    /// on an Intel; failing both, the processor strip's own thermometer. Null when nothing gives a number.
+    /// </summary>
+    public static SenzorVm? TemperaturaProcesora(KanalVm? procesor)
+    {
+        if (procesor is null) return null;
+        var sve = procesor.Detalj.Senzori.Where(s => s.Senzor.Jedinica == Jedinica.Celzijus && s.Broj is not null).ToList();
+        return sve.FirstOrDefault(s => Tekst.Isto(s.Ime, "Temperatura procesora"))
+               ?? sve.FirstOrDefault(s => Tekst.Isto(s.Ime, "Temperatura paketa"))
+               ?? procesor.Meraci.Select(m => m.Senzor)
+                   .FirstOrDefault(s => s.Senzor.Jedinica == Jedinica.Celzijus && s.Broj is not null);
+    }
+
+    private void JaviTemperaturu()
+    {
+        if (TemperaturaZaTraku is not { } javi) return;
+        var procesor = Kanali.FirstOrDefault(k => k.Kljuc.StartsWith($"{Grupa.Procesor}|", StringComparison.Ordinal) && !k.Prazan);
+        javi(Podesavanja.TemperaturaUTraci ? TemperaturaProcesora(procesor) : null, procesor?.Uredjaj);
+    }
 
     /// <summary>After this long without frames while they should come, something is wrong.</summary>
     public const double TisinaSekundi = 20;

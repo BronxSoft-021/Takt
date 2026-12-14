@@ -51,6 +51,10 @@ public static partial class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("1", "14. 12. 2026.",
+        [
+            "Temperatura procesora u ikonici pored sata: broj je temperatura celog procesora (Tctl/Tdie kod Ryzena, paket kod Intela), žut kad je toplo, na crvenoj pločici kad je vruće; pod mišem i naziv procesora. Isključuje se u Podešavanjima, Prozor i traka.",
+        ], []),
         new("1", "14. 12. 2026.", [],
         [
             "Pult se širi sa prozorom: bio je ograničen na 560 tačaka, pa je posle dodavanja kanala MASTER poslednja traka bila odsečena s desne strane.",

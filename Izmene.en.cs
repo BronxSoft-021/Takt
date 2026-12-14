@@ -9,6 +9,9 @@ public static partial class Izmene
 {
     private static readonly (string[] Nove, string[] Dorade)[] PoEngleski =
     [
+        ([
+            "Processor temperature in the tray icon: the number is the temperature of the whole processor (Tctl/Tdie on a Ryzen, the package on an Intel), yellow when warm, on a red tile when hot; under the mouse the processor's name too. It is turned off under Settings, Window and tray.",
+        ], []),
         ([], [
             "The console grows with the window: it stopped at 560 pixels, so with the MASTER channel added the last strip was cut off on the right.",
             "Fix: in English the fans strip said “Hlađenje” without full monitoring.",

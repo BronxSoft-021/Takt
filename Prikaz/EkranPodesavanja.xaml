@@ -124,6 +124,9 @@
                     <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'PROZOR I TRAKA'}" />
                     <CheckBox Content="{prikaz:T 'Zatvori u traku umesto gašenja (X)'}" IsChecked="{Binding ZatvoriUTraku}"
                               Margin="0,9,0,0" />
+                    <CheckBox Content="{prikaz:T 'Temperatura procesora u ikonici pored sata'}" IsChecked="{Binding TemperaturaUTraci}"
+                              Margin="0,8,0,0"
+                              ToolTip="{prikaz:T 'Broj u ikonici je temperatura celog procesora (Tctl/Tdie kod Ryzena, paket kod Intela), ne svakog jezgra. Žut je kad je toplo, a crvena pločica znači vruće.'}" />
                     <CheckBox Content="{prikaz:T 'Prelazi u Scenu kad igra počne'}" IsChecked="{Binding ScenaSaIgre}"
                               Margin="0,10,0,0" />
                     <CheckBox Content="{prikaz:T 'Pult prelazi na profil „Igranje“ dok igra traje'}" IsChecked="{Binding ProfilSaIgre}"

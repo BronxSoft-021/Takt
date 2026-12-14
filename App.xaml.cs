@@ -121,8 +121,9 @@ public partial class App : Application
         NapraviTraku(precicaRadi);
 
         if (!uTraci || _traka is null) NapraviProzor();
-        else if (Takt.Sistem.Podesavanja.Ucitaj().ScenaSaIgre)
+        else if (pocetna.ScenaSaIgre || pocetna.TemperaturaUTraci)
         {
+            // The temperature in the tray icon needs the readings from the start too (14. 12. 2026).
             // "Prelazi u Scenu kad igra počne" needs someone watching for the game from the start: the window is
             // made hidden and reads from the service (no UAC question - the helper is only ever asked for by its
             // button). Until 21. 11. 2026 nothing watched before the first "Otvori Takt", so a game after a boot
@@ -166,6 +167,7 @@ public partial class App : Application
             _vm.Sesija.CuvanjeNijeUspelo += igra =>
                 _traka?.Reci(Tekst.P("Sesija: {0}", igra), Tekst.T("Čuvanje izveštaja nije uspelo. Detalji su u dnevniku."));
             _vm.KadroviNeRade += opis => _traka?.Reci("BronxSoft Takt", opis);
+            _vm.TemperaturaZaTraku += (senzor, procesor) => _traka?.Temperatura(senzor?.Broj, senzor?.Nivo ?? "", procesor);
         }
         _prozor = new GlavniProzor { DataContext = _vm };
         var vm = _vm;

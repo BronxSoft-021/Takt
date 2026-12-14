@@ -78,6 +78,12 @@ public sealed class Podesavanja
     /// <summary>X hides the program to the tray instead of closing it. Off = X really closes it.</summary>
     public bool ZatvoriUTraku { get; set; } = true;
 
+    /// <summary>
+    /// The icon by the clock shows the processor's own temperature as a number (Tctl/Tdie on a Ryzen, the package
+    /// on an Intel), not every core (user, 14. 12. 2026, after Core Temp). Off = the plain Takt icon.
+    /// </summary>
+    public bool TemperaturaUTraci { get; set; } = true;
+
     /// <summary>Start with Windows, in the tray, with no window.</summary>
     public bool PokreniSaWindowsom { get; set; }
 

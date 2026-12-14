@@ -130,6 +130,9 @@ public static class TekstEngleski
         ["Jezik važi posle ponovnog pokretanja programa."] = "The language takes effect after the program is restarted.",
         ["PROZOR I TRAKA"] = "WINDOW AND TRAY",
         ["Zatvori u traku umesto gašenja (X)"] = "Close to the tray instead of quitting (X)",
+        ["Temperatura procesora u ikonici pored sata"] = "Processor temperature in the tray icon",
+        ["Broj u ikonici je temperatura celog procesora (Tctl/Tdie kod Ryzena, paket kod Intela), ne svakog jezgra. Žut je kad je toplo, a crvena pločica znači vruće."] =
+            "The number in the icon is the temperature of the whole processor (Tctl/Tdie on a Ryzen, the package on an Intel), not of each core. It turns yellow when warm, and a red tile means hot.",
         ["Prelazi u Scenu kad igra počne"] = "Open the Scene when a game starts",
         ["Pokreni sa Windowsom, u traci (bez prozora)"] = "Start with Windows, in the tray (no window)",
         ["Ikonica pored sata vraća prozor; bez nje se sakriveni prozor ne može vratiti. Ako traka ne uspe, X gasi program."] =

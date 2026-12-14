@@ -1,3 +1,9 @@
+BronxSoft Takt 1.1.68.136.1412.2026
+14. 12. 2026.
+
+NOVO
+- Temperatura procesora u ikonici pored sata: broj je temperatura celog procesora (Tctl/Tdie kod Ryzena, paket kod Intela), zut kad je toplo, na crvenoj plocici kad je vruce. Iskljucuje se u Podesavanjima, Prozor i traka.
+
 BronxSoft Takt 1.1.67.136.1412.2026
 14. 12. 2026.
 
