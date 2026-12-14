@@ -223,7 +223,7 @@
         <!-- The console on the left, the solo channel (or the settings) on the right -->
         <Grid Grid.Row="1" Margin="12,12,12,12">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" MaxWidth="560" />
+                <ColumnDefinition x:Name="KolonaPulta" Width="Auto" MaxWidth="560" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>

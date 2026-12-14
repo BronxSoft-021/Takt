@@ -23,7 +23,17 @@ public partial class GlavniProzor : Window
         };
         Loaded += (_, _) => { if (Vm?.Scena == true) PrimeniScenu(true); };
         PreviewKeyDown += NaTaster;
+        SizeChanged += (_, _) => PrilagodiPult();
     }
+
+    /// <summary>
+    /// The solo panel keeps at least this much; the console takes the rest. Until 14. 12. 2026 the console stopped
+    /// at a fixed 560 px, so with the MASTER strip the last channel was cut off even on a wide window.
+    /// </summary>
+    public const double NajmanjeSola = 540;
+
+    private void PrilagodiPult() =>
+        KolonaPulta.MaxWidth = Math.Max(560, ActualWidth - 24 - NajmanjeSola);
 
     private ProzorVm? Vm => DataContext as ProzorVm;
 

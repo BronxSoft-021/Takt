@@ -10,8 +10,8 @@
     <SelfContained>false</SelfContained>
     <AssemblyName>TaktSluzba</AssemblyName>
     <RootNamespace>TaktSluzba</RootNamespace>
-    <Version>1.1.67.134</Version>
-    <InformationalVersion>1.1.67.134.1412.2026</InformationalVersion>
+    <Version>1.1.67.136</Version>
+    <InformationalVersion>1.1.67.136.1412.2026</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>BronxSoft Takt - usluga</Product>
     <Company>BronxSoft</Company>

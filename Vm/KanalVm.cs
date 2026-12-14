@@ -581,7 +581,7 @@ public sealed class KanalVm : ObservableObject
             .OrderBy(s => prvi?.Ovo(s.Indeks) is > 0 ? 0 : 1)   // stable: among the turning ones, the board's order
             .ToList();
         kanali.Add(new KanalVm($"{Grupa.Hladjenje}|", Tekst.T("Vent."),
-            ventilatori.Select(s => s.Uredjaj).FirstOrDefault() ?? "Hlađenje",
+            ventilatori.Select(s => s.Uredjaj).FirstOrDefault() ?? Tekst.T("Hlađenje"),
             new EkranVm(Grupa.Hladjenje, ventilatori),
             [obrtaji.Count > 0 ? new MeracVm(obrtaji[0], "1") : null, obrtaji.Count > 1 ? new MeracVm(obrtaji[1], "2") : null]));
 

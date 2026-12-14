@@ -98,7 +98,7 @@ Takt sends nothing to the internet. When the hardware gives no value it shows "�
 ## Version numbers
 
 The version is **1.F.Y.Z.DDMM.YYYY**: F is the phase, Y counts every new thing since the start, Z every polish
-and fix, and the release date comes last, day first (1.1.67.134.1412.2026 = phase 1, 67 new things, 134 polishes,
+and fix, and the release date comes last, day first (1.1.67.136.1412.2026 = phase 1, 67 new things, 136 polishes,
 14 December 2026). Phase 0 was the 1.0 release (1.0.58.130.1211.2026, written month first). The whole history is
 under "What is new" (a click on the version at the bottom right).
 
@@ -221,7 +221,7 @@ Takt ništa ne šalje na internet. Kad hardver ne da vrednost, piše „—“, 
 ## Brojevi verzija
 
 Verzija je **1.F.Y.Z.DDMM.GGGG**: F je faza, Y su sve nove stvari od početka, Z sve dorade i ispravke, a na kraju
-je datum izdanja, prvo dan (1.1.67.134.1412.2026 = faza 1, 67 novih stvari, 134 dorade, 14. decembar 2026). Faza 0
+je datum izdanja, prvo dan (1.1.67.136.1412.2026 = faza 1, 67 novih stvari, 136 dorada, 14. decembar 2026). Faza 0
 je bilo izdanje 1.0 (1.0.58.130.1211.2026, mesec pa dan). Cela istorija je pod „Šta je novo“ (klik na verziju dole
 desno).
 

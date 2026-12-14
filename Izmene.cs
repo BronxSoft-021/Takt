@@ -53,6 +53,11 @@ public static partial class Izmene
     [
         new("1", "14. 12. 2026.", [],
         [
+            "Pult se širi sa prozorom: bio je ograničen na 560 tačaka, pa je posle dodavanja kanala MASTER poslednja traka bila odsečena s desne strane.",
+            "Ispravka: na engleskom je ispod trake ventilatora bez potpunog nadzora pisalo „Hlađenje“.",
+        ]),
+        new("1", "14. 12. 2026.", [],
+        [
             "Kanal MASTER: stubac sa vatima se sada crta (stajao je prazan pored svog broja), a ispod naslova piše „Ceo računar“, jer se „Procesor + grafička“ na užem prozoru nije videlo celo.",
         ]),
         new("1", "14. 12. 2026.",

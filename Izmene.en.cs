@@ -10,6 +10,10 @@ public static partial class Izmene
     private static readonly (string[] Nove, string[] Dorade)[] PoEngleski =
     [
         ([], [
+            "The console grows with the window: it stopped at 560 pixels, so with the MASTER channel added the last strip was cut off on the right.",
+            "Fix: in English the fans strip said “Hlađenje” without full monitoring.",
+        ]),
+        ([], [
             "MASTER channel: the watts column is drawn now (it stood empty beside its own number), and the strip says “Whole computer”, because “Processor + graphics” did not fit in a narrower window.",
         ]),
         ([

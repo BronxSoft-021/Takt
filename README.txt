@@ -1,3 +1,10 @@
+BronxSoft Takt 1.1.67.136.1412.2026
+14. 12. 2026.
+
+DORADE
+- Pult se siri sa prozorom; posle dodavanja kanala MASTER poslednja traka vise nije odsecena.
+- Ispravka: na engleskom je ispod trake ventilatora pisalo "Hladjenje".
+
 BronxSoft Takt 1.1.67.134.1412.2026
 14. 12. 2026.
 
