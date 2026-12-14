@@ -1,3 +1,9 @@
+BronxSoft Takt 1.1.68.137.1412.2026
+14. 12. 2026.
+
+DORADE
+- Ispravka: broj temperature se nije pojavljivao u ikonici pored sata.
+
 BronxSoft Takt 1.1.68.136.1412.2026
 14. 12. 2026.
 

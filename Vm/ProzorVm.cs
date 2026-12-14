@@ -298,7 +298,6 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         if (tabela) _poslednjaTabela = sada;
         foreach (var kanal in Kanali)
             kanal.Osvezi(snimak, najmanje, najvise, sada, tabela && ReferenceEquals(kanal, Kanal));
-        JaviTemperaturu();
         Igra.Postavi(r.Kadrovi());
     }
 
@@ -1263,6 +1262,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
         foreach (var kanal in Kanali)
             kanal.Osvezi(snimak, najmanje, najvise, sada, tabela && ReferenceEquals(kanal, Kanal));
+        JaviTemperaturu();
 
         // The game: the service and the helper count frames (Windows gives frame events to administrators); when
         // the window itself is the elevated one, it counts them (see PraviIzvor). Probe data play a made-up game

@@ -9,6 +9,9 @@ public static partial class Izmene
 {
     private static readonly (string[] Nove, string[] Dorade)[] PoEngleski =
     [
+        ([], [
+            "Fix: the temperature number did not show in the tray icon.",
+        ]),
         ([
             "Processor temperature in the tray icon: the number is the temperature of the whole processor (Tctl/Tdie on a Ryzen, the package on an Intel), yellow when warm, on a red tile when hot; under the mouse the processor's name too. It is turned off under Settings, Window and tray.",
         ], []),
