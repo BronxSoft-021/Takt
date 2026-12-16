@@ -30,7 +30,7 @@ public partial class App : Application
 
         // Drawn by the processor unless the user asked for the graphics card: ~130 MB less memory, the same CPU
         // (see Podesavanja.CrtanjeGrafickom). Must be set before the first window.
-        if (!pocetna.CrtanjeGrafickom)
+        if (!pocetna.KoristiGpuCrtanje || e.Args.Contains("--pomocnik"))
             System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
 
         base.OnStartup(e);
@@ -99,6 +99,7 @@ public partial class App : Application
 
             _pratiZivot = true;
             ZivotPrograma.Pocni(uTraci ? "sa Windowsom, u traci" : "sa prozorom");
+            Dnevnik.Upisi("Prozor: " + pocetna.Dijagnostika + $", PawnIO: {PawnIo.Stanje}.");
             Pokretanje.Popravi(Takt.Sistem.Podesavanja.Ucitaj().PokreniSaWindowsom,
                 System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "BronxSoft Takt", "Takt.exe"));
             SessionEnding += (_, a) => ZivotPrograma.Razlog(a.ReasonSessionEnding == ReasonSessionEnding.Shutdown
@@ -170,10 +171,6 @@ public partial class App : Application
             _vm.TemperaturaZaTraku += (senzor, procesor) => _traka?.Temperatura(senzor?.Broj, senzor?.Nivo ?? "", procesor);
         }
         _prozor = new GlavniProzor { DataContext = _vm };
-        var vm = _vm;
-        var prozor = _prozor;
-        _prozor.IsVisibleChanged += (_, _) => vm.ProzorVidljiv = prozor.IsVisible && prozor.WindowState != WindowState.Minimized;
-        _prozor.StateChanged += (_, _) => vm.ProzorVidljiv = prozor.IsVisible && prozor.WindowState != WindowState.Minimized;
 
         if (!_testniRad) ProzorPamet.Primeni(_prozor, _vm.Podesavanja);
 
@@ -313,7 +310,7 @@ public partial class App : Application
 
         _ = Task.Run(() =>
         {
-            int kod = Pomocnik.Radi(roditelj);
+            int kod = Pomocnik.Radi(roditelj, !argumenti.Contains("--bez-gpu"), !argumenti.Contains("--bez-fps"));
             Dispatcher.BeginInvoke(new Action(() => Shutdown(kod)));
         });
     }

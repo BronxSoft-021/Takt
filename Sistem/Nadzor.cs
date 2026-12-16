@@ -180,7 +180,8 @@ public sealed class Nadzor : IDisposable
                 _baza.UpisiSenzore(Senzori);
                 // A leftover of an older build (one lonely sample from a sensor we no longer read) goes once per run,
                 // here rather than in Baza's constructor: a test that opens a database must not lose its own rows.
-                _baza.ObrisiMrtve(Senzori.Select(s => s.Kljuc.Tekst).ToList());
+                if (Senzori.Any(s => s.Grupa == Grupa.Grafika))
+                    _baza.ObrisiMrtve(Senzori.Select(s => s.Kljuc.Tekst).ToList());
             }
             catch (Exception ex)
             {

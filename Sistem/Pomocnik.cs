@@ -16,7 +16,7 @@ namespace Takt.Sistem;
 public static class Pomocnik
 {
     /// <summary>Asks Windows for administrator rights and starts <c>Takt.exe --pomocnik &lt;our pid&gt;</c>.</summary>
-    public static (bool Uspeh, string Poruka) Pokreni()
+    public static (bool Uspeh, string Poruka) Pokreni(bool meriGrafiku = true, bool meriFps = true)
     {
         try
         {
@@ -26,7 +26,7 @@ public static class Pomocnik
 
             Process.Start(new ProcessStartInfo(putanja)
             {
-                Arguments = $"--pomocnik {Environment.ProcessId}",
+                Arguments = $"--pomocnik {Environment.ProcessId}" + (meriGrafiku ? "" : " --bez-gpu") + (meriFps ? "" : " --bez-fps"),
                 UseShellExecute = true,
                 Verb = "runas",
                 WindowStyle = ProcessWindowStyle.Hidden,
@@ -50,7 +50,7 @@ public static class Pomocnik
     /// The helper's loop: open the sensors, wait for the window, send the sensor list once and a reading every
     /// second. Returns when the window closes, when the parent program disappears, or when nobody connects.
     /// </summary>
-    public static int Radi(int? roditelj)
+    public static int Radi(int? roditelj, bool meriGrafiku = true, bool meriFps = true)
     {
         try
         {
@@ -64,11 +64,12 @@ public static class Pomocnik
             }
 
             using var pisac = new StreamWriter(cev, new UTF8Encoding(false)) { AutoFlush = true };
-            using var izvor = new SlozeniIzvor(new LhmIzvor(), new RamIzvor());
+            Dnevnik.Upisi($"Pomocnik: GPU senzori={meriGrafiku}, FPS ETW={meriFps}.");
+            using var izvor = new SlozeniIzvor(new LhmIzvor(meriGrafiku), new RamIzvor());
 
             // Frames per second too: the helper is elevated, like the service.
-            using var kadrovi = new MeracKadrova("pomocnik");
-            kadrovi.Pokreni();
+            using var kadrovi = meriFps ? new MeracKadrova("pomocnik") : null;
+            kadrovi?.Pokreni();
 
             pisac.WriteLine(Protokol.Spisak(izvor.Senzori));
             Dnevnik.Upisi($"Pomoćnik: poslato {izvor.Senzori.Count} senzora, administrator: {Admin.JeAdmin}, " +
@@ -92,7 +93,7 @@ public static class Pomocnik
                     // Ten minutes, not one: a SMART query can wake a sleeping hard disk (see UsluzniMotor).
                     sledeceZdravlje = DateTime.UtcNow.AddMinutes(10);
                 }
-                pisac.WriteLine(kadrovi.Greska is null
+                if (kadrovi is not null) pisac.WriteLine(kadrovi.Greska is null
                     ? Protokol.Igre(kadrovi.Stanje(), kadrovi.Zdravlje())
                     : Protokol.Igre([], new Protokol.StanjeKadrova(false, -1)));
 

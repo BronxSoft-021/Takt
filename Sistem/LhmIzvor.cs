@@ -33,14 +33,14 @@ public sealed class LhmIzvor : IIzvorSenzora
     private sealed record Stavka(Senzor Senzor, ISensor? Izvor, SenzorKljuc? Gore = null, SenzorKljuc? Dole = null,
         double Faktor = 1, int? Disk = null, bool Upis = false);
 
-    public LhmIzvor()
+    public LhmIzvor(bool meriGrafiku = true)
     {
         try
         {
             var racunar = new Computer
             {
                 IsCpuEnabled = true,
-                IsGpuEnabled = true,
+                IsGpuEnabled = meriGrafiku,
                 // Memory is RamIzvor's job: Windows' own numbers, with stable keys and no driver. LibreHardwareMonitor
                 // would add its own memory list beside it - the same totals twice, in two rows (a duplicate found on
                 // paper 19. 11. 2026, on a machine where the library could read it).

@@ -128,17 +128,34 @@
                               Margin="0,8,0,0"
                               ToolTip="{prikaz:T 'Broj u ikonici je temperatura celog procesora (Tctl/Tdie kod Ryzena, paket kod Intela), ne svakog jezgra. Žut je kad je toplo, a crvena pločica znači vruće.'}" />
                     <CheckBox Content="{prikaz:T 'Prelazi u Scenu kad igra počne'}" IsChecked="{Binding ScenaSaIgre}"
-                              Margin="0,10,0,0" />
+                              Margin="0,10,0,0" ToolTip="{prikaz:T 'Automatska Scena se otvara samo na monitoru na kom nije igra.'}" />
                     <CheckBox Content="{prikaz:T 'Pult prelazi na profil „Igranje“ dok igra traje'}" IsChecked="{Binding ProfilSaIgre}"
                               Margin="0,8,0,0"
                               ToolTip="{prikaz:T 'Profili „Rad“ i „Igranje“ (gore, pored dugmeta Sesije) pamte svaki svoje utišane kanale i kanal u solu. Kad se igra završi, pult se vraća na profil od pre igre.'}" />
-                    <CheckBox Content="{prikaz:T 'Pokreni sa Windowsom, u traci (bez prozora)'}" IsChecked="{Binding PokreniSaWindowsom}"
+                    <CheckBox Content="{prikaz:T 'Pokreni ikonicu Takta sa Windowsom'}" IsChecked="{Binding PokreniSaWindowsom}"
                               Margin="0,8,0,0" />
-                    <CheckBox Content="{prikaz:T 'Crtaj preko grafičke karte'}" IsChecked="{Binding CrtanjeGrafickom}"
-                              Margin="0,8,0,0"
-                              ToolTip="{prikaz:T 'Isključeno: prozor crta procesor i drži oko 130 MB memorije manje, za isti rad procesora. Važi posle ponovnog pokretanja.'}" />
                     <TextBlock Text="{prikaz:T 'Ikonica pored sata vraća prozor; bez nje se sakriveni prozor ne može vratiti. Ako traka ne uspe, X gasi program.'}"
                                Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0" />
+
+                    <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'SERVIS U POZADINI'}" Margin="0,16,0,0" />
+                    <TextBlock Text="{Binding StanjeUsluge}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Text="{prikaz:T 'Servis meri i kad nema ikonice. Za potpuno isključivanje zaustavi servis, isključi pokretanje ikonice i izađi iz Takta.'}"
+                               Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <WrapPanel IsEnabled="{Binding UslugaSlobodna}" Margin="0,8,0,0">
+                        <Button Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Uključi servis'}" Click="NaUkljuciUslugu" Margin="0,0,6,6" />
+                        <Button Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Isključi servis'}" Click="NaIskljuciUslugu" Margin="0,0,6,6" />
+                        <Button Style="{StaticResource DugmeTamno}" Content="{prikaz:T 'Osveži status'}" Click="NaOsveziUslugu" Margin="0,0,0,6" />
+                    </WrapPanel>
+
+                    <TextBlock Style="{StaticResource NaslovSekcije}" Text="{prikaz:T 'STABILNOST I KOMPATIBILNOST'}" Margin="0,16,0,0" />
+                    <CheckBox Content="{prikaz:T 'Režim kompatibilnosti'}" IsChecked="{Binding RezimKompatibilnosti}" Margin="0,8,0,0" />
+                    <TextBlock Text="{prikaz:T 'Isključuje GPU senzore, ETW i GPU iscrtavanje bez promene pojedinačnih izbora.'}" Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0" />
+                    <CheckBox Content="{prikaz:T 'Očitavaj senzore grafičke karte'}" IsChecked="{Binding MeriGrafiku}" IsEnabled="{Binding PojedinacnaMerenja}" Margin="0,8,0,0" />
+                    <CheckBox Content="{prikaz:T 'Meri FPS preko Windows ETW-a'}" IsChecked="{Binding MeriFps}" IsEnabled="{Binding PojedinacnaMerenja}" Margin="0,8,0,0" />
+                    <CheckBox Content="{prikaz:T 'GPU iscrtavanje (eksperimentalno)'}" IsChecked="{Binding CrtanjeGrafickom}" IsEnabled="{Binding PojedinacnaMerenja}" Margin="0,8,0,0" />
+                    <TextBlock Text="{prikaz:T 'Preporučeno: isključeno. Softversko iscrtavanje ne utiče na GPU senzore ni FPS merenje. Ako primetiš nestabilnost grafičkog drajvera, ostavi ovu opciju isključenu.'}" Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0" />
+                    <TextBlock Text="{prikaz:T 'Za primenu restartuj računar (ili servis i prozor Takta). '}" Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0" />
+                    <TextBlock Text="{prikaz:T 'Bez FPS-a nema automatskog prepoznavanja igara, Scene ni snimanja sesija. Ostali senzori ostaju aktivni.'}" Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0" />
 
                     <!-- Monitors (2. 12. 2026): shown only with two or more -->
                     <StackPanel Visibility="{Binding ViseEkrana, Converter={StaticResource BoolUVidljivost}}">
@@ -229,16 +246,18 @@
                     </StackPanel>
 
                     <!-- Price of electricity for the session report (30. 11. 2026) -->
-                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                        <TextBlock Text="{prikaz:T 'Cena struje za izveštaj sesije:'}" Foreground="{StaticResource Mutan}"
-                                   FontSize="12" VerticalAlignment="Center" />
-                        <TextBox Text="{Binding CenaKwh}" Width="64" Margin="8,0,6,0" Padding="6,3" FontSize="12.5"
+                    <TextBlock Text="{prikaz:T 'Cena struje za izveštaj sesije:'}" Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,16,0,0" />
+                    <WrapPanel Margin="0,6,0,0">
+                        <TextBlock Text="{prikaz:T 'Valuta:'}" Foreground="{StaticResource Mutan}" FontSize="12" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding ValutaKwh}" Width="54" MaxLength="3" CharacterCasing="Upper" Margin="6,0,12,0" Padding="6,3" FontSize="12.5"
+                                 Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}" BorderBrush="{StaticResource LinijaJaka}" CaretBrush="{StaticResource Akcenat}" />
+                        <TextBox Text="{Binding CenaKwh}" Width="90" Margin="0,0,6,0" Padding="6,3" FontSize="12.5"
                                  Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}"
                                  BorderBrush="{StaticResource LinijaJaka}" CaretBrush="{StaticResource Akcenat}"
                                  TextAlignment="Right" VerticalContentAlignment="Center" />
-                        <TextBlock Text="{prikaz:T 'din/kWh'}" Foreground="{StaticResource Mutan}" FontSize="12" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <TextBlock Text="{prikaz:T 'Sa porezima, sa tvog računa. Podrazumevano 12: EPS zelena zona, viša tarifa. Računa se samo procesor i grafička karta, ne ceo računar.'}"
+                        <TextBlock Text="/ kWh" Foreground="{StaticResource Mutan}" FontSize="12" VerticalAlignment="Center" />
+                    </WrapPanel>
+                    <TextBlock Text="{prikaz:T 'Unesi kod valute (RSD, EUR, USD, GBP, BAM...) i cenu 1 kWh sa porezima. Promena valute briše prethodnu cenu; nema konverzije. Prazna cena prikazuje samo potrošnju CPU-a i GPU-a.'}"
                                Foreground="{StaticResource Bled}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0" />
 
                     <Border Height="1" Background="{StaticResource Linija}" Margin="0,18,0,16" />

@@ -33,6 +33,7 @@ public sealed class UsluzniMotor : IDisposable
     private DateTime _procitano = DateTime.MinValue;
     private long _obrisanoDo;
     private volatile int _perioda;
+    private bool _meriGrafiku;
 
     private IIzvorSenzora? _izvor;
     private MeracKadrova? _kadrovi;
@@ -85,7 +86,9 @@ public sealed class UsluzniMotor : IDisposable
     {
         if (_radi) return;
 
-        _izvor = new SlozeniIzvor(new LhmIzvor(), new RamIzvor());
+        _meriGrafiku = _podesavanja.KoristiGpuSenzore;
+        Dnevnik.Upisi("Usluga: " + _podesavanja.Dijagnostika);
+        _izvor = new SlozeniIzvor(new LhmIzvor(_meriGrafiku), new RamIzvor());
         _senzori = _izvor.Senzori;
         Dnevnik.Upisi($"Usluga: PawnIO drajver: {PawnIo.Stanje}.");
 
@@ -101,8 +104,11 @@ public sealed class UsluzniMotor : IDisposable
         _procitano = DateTime.UtcNow;
 
         // Frames per second of games: Windows' frame events, which only an administrator may read.
-        _kadrovi = new MeracKadrova();
-        _kadrovi.Pokreni();
+        if (_podesavanja.KoristiFps)
+        {
+            _kadrovi = new MeracKadrova();
+            _kadrovi.Pokreni();
+        }
 
         _radi = true;
         _uzimanje = new Thread(Uzimaj) { IsBackground = true, Name = "Takt uzimanje" };
@@ -306,7 +312,7 @@ public sealed class UsluzniMotor : IDisposable
             _baza = new Baza(_bazaFajl);
             _baza.UpisiSenzore(_senzori);
             // Leftover rows of sensors an older build read once (the board's rails) go once per run.
-            _baza.ObrisiMrtve(_senzori.Select(s => s.Kljuc.Tekst).ToList());
+            if (_meriGrafiku) _baza.ObrisiMrtve(_senzori.Select(s => s.Kljuc.Tekst).ToList());
         }
         catch (Exception ex)
         {

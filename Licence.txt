@@ -59,7 +59,8 @@ PawnIO (drajver koji ide uz LibreHardwareMonitor)
   interfejsa (ne preko Pawn interfejsa).
   BronxSoft Takt ne sadrži kod PawnIO-a i ne učitava module u njega: drajver
   instalira i koristi knjižnica LibreHardwareMonitor, i to samo kada program
-  ima administratorska prava.
+  ima administratorska prava. Ni Setup ga ne sadrži: ako korisnik to ostavi
+  štiklirano, skida zvanični instalater sa GitHub-a autora i pokreće ga.
   Izvorni kod: https://github.com/namazso/PawnIO
   Puni tekst licence GPL 2.0:
   https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt

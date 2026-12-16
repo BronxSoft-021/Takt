@@ -32,8 +32,26 @@ public sealed class Podesavanja
     /// <summary>Programs the user marked "Ovo je igra": a game also in a window (WinUAE, StarCraft…).</summary>
     public List<string> SuIgre { get; set; } = [];
 
-    /// <summary>Price of one kWh in dinars, taxes in, for the session report's "≈ 12 din".</summary>
-    public double CenaKwh { get; set; } = 12;
+    /// <summary>Price of one kWh in the selected currency, taxes in; null means no estimate.</summary>
+    public double? CenaKwh { get; set; } = 12;
+    public string ValutaKwh { get; set; } = "RSD";
+
+    public static string? KodValute(string? vrednost)
+    {
+        var kod = vrednost?.Trim().ToUpperInvariant();
+        return kod is { Length: 3 } && kod.All(c => c is >= 'A' and <= 'Z') ? kod : null;
+    }
+
+    public bool PromeniValutu(string? vrednost)
+    {
+        if (KodValute(vrednost) is not { } kod) return false;
+        if (kod != ValutaKwh)
+        {
+            ValutaKwh = kod;
+            CenaKwh = null; // A price in the previous currency must not be silently relabelled.
+        }
+        return true;
+    }
 
     /// <summary>"sr" (Serbian) or "en" (English). Takes effect at the next start, like the driver.</summary>
     public string Jezik { get; set; } = Tekst.Srpski;
@@ -93,6 +111,16 @@ public sealed class Podesavanja
     /// (0,18 % → 0,20 %) - the graphics driver's own buffers were most of the program's memory.
     /// </summary>
     public bool CrtanjeGrafickom { get; set; }
+
+    // Defaults keep existing installations unchanged. Compatibility overrides, but does not erase, the choices.
+    public bool RezimKompatibilnosti { get; set; }
+    public bool MeriGrafiku { get; set; } = true;
+    public bool MeriFps { get; set; } = true;
+    [System.Text.Json.Serialization.JsonIgnore] public bool KoristiGpuSenzore => !RezimKompatibilnosti && MeriGrafiku;
+    [System.Text.Json.Serialization.JsonIgnore] public bool KoristiFps => !RezimKompatibilnosti && MeriFps;
+    [System.Text.Json.Serialization.JsonIgnore] public bool KoristiGpuCrtanje => !RezimKompatibilnosti && CrtanjeGrafickom;
+
+    [System.Text.Json.Serialization.JsonIgnore] public string Dijagnostika => $"kompatibilnost={RezimKompatibilnosti}, GPU senzori={KoristiGpuSenzore}, FPS ETW={KoristiFps}, GPU crtanje={KoristiGpuCrtanje}";
 
     /// <summary>The Scene (large console over the whole second screen) was on: it comes back on at the next start.</summary>
     public bool Scena { get; set; }
@@ -171,7 +199,9 @@ public sealed class Podesavanja
         if (Profil is not ("Rad" or "Igranje")) Profil = "Rad";
         NisuIgre ??= [];
         SuIgre ??= [];
-        if (double.IsNaN(CenaKwh) || CenaKwh is < 0 or > 1000) CenaKwh = 12;
+        if (KodValute(ValutaKwh) is { } valuta) ValutaKwh = valuta;
+        else { ValutaKwh = "RSD"; CenaKwh = null; }
+        if (CenaKwh is double cena && (!double.IsFinite(cena) || cena < 0 || cena > 1_000_000)) CenaKwh = null;
         return this;
     }
 }

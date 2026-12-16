@@ -5,6 +5,8 @@ using TaktSluzba;
 // --instaliraj / --ukloni traže administratora; --konzola radi isto što i usluga, ali u konzoli (za proveru).
 if (args.Contains("--instaliraj")) return Instalacija.Instaliraj(args);
 if (args.Contains("--ukloni")) return Instalacija.Ukloni();
+if (args is ["--nadzor-ukljuci"]) return Instalacija.PromeniNadzor(true);
+if (args is ["--nadzor-iskljuci"]) return Instalacija.PromeniNadzor(false);
 
 // Serbian text means Serbian numbers, and the log is read beside the window: one culture for both.
 Takt.Merenje.Format.PostaviKulturu();

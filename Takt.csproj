@@ -16,8 +16,8 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <!-- keep in step with the top entry of Izmene.cs (a test checks they match) -->
-    <Version>1.1.68.137</Version>
-    <InformationalVersion>1.1.68.137.1412.2026</InformationalVersion>
+    <Version>1.1.72.142</Version>
+    <InformationalVersion>1.1.72.142</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>BronxSoft Takt</Product>
     <AssemblyTitle>BronxSoft Takt</AssemblyTitle>
@@ -48,6 +48,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
     <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.0.0" />
     <PackageReference Include="System.Management" Version="10.0.2" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>

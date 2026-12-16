@@ -16,6 +16,8 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
     /// <summary>What this run works with. Same object as <see cref="Podesavanja"/>, or a copy in a probe run.</summary>
     private readonly Sistem.Podesavanja _rad;
+    private readonly bool _meriGrafiku;
+    private readonly bool _meriFps;
 
     private Nadzor? _nadzor;
     private PomocnikKlijent? _pomocnik;
@@ -35,6 +37,9 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         _dispatcher = dispatcher;
 
         Podesavanja = Sistem.Podesavanja.Ucitaj();
+        _meriGrafiku = Podesavanja.KoristiGpuSenzore;
+        _meriFps = Podesavanja.KoristiFps;
+        Sesija = _meriGrafiku ? new SnimacSesije() : new SnimacSesije { MeriPozadinu = _ => "" };
         _rad = Podesavanja;
         if (probno)
         {
@@ -51,6 +56,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
 
         _birac = new BiracIgre(() => Podesavanja.NisuIgre, () => Podesavanja.SuIgre);
         IzvestajSesije.CenaKwh = Podesavanja.CenaKwh;
+        IzvestajSesije.ValutaKwh = Podesavanja.ValutaKwh;
         // A new range is read at once, not at the next reading.
         Istorija.PropertyChanged += (_, e) =>
         {
@@ -72,7 +78,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     private readonly BiracIgre _birac;
 
     /// <summary>Records game sessions on its own and saves a report when a game ends.</summary>
-    public SnimacSesije Sesija { get; } = new();
+    public SnimacSesije Sesija { get; }
 
     private int _probniKadar;
 
@@ -281,7 +287,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     /// </summary>
     private void OsveziReprodukciju(ReprodukcijaVm r)
     {
-        var crtaju = _pomocnik is { } izvor ? izvor.Igre
+        var crtaju = !_meriFps ? null : _pomocnik is { } izvor ? izvor.Igre
             : _kadrovi is { } kadrovi ? kadrovi.Stanje().ToArray()
             : null;
         if (crtaju is not null && _birac.Izaberi(crtaju) is not null)
@@ -449,7 +455,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     private void OsveziIgre()
     {
         if (Prikaz is not Takt.Vm.PodesavanjaVm) return;
-        var crtaju = _pomocnik is { } izvor ? izvor.Igre
+        var crtaju = !_meriFps && !_rad.ProbniPodaci ? null : _pomocnik is { } izvor ? izvor.Igre
             : _kadrovi is { } kadrovi ? kadrovi.Stanje().ToArray()
             : _rad.ProbniPodaci ? [ProbnaIgra(DateTime.Now)] : null;
         Igre.Osvezi(crtaju, Igra.Aktivna ? Igra.Pid : null, Podesavanja.SuIgre, Podesavanja.NisuIgre);
@@ -494,10 +500,11 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     /// </summary>
     public bool Scena
     {
-        get => Podesavanja.Scena;
+        get => Podesavanja.Scena || EkranAutomatskeScene is not null;
         set
         {
-            if (Podesavanja.Scena == value) return;
+            if (Scena == value) return;
+            EkranAutomatskeScene = null;
             Podesavanja.Scena = value;
             OnPropertyChanged();
 
@@ -515,6 +522,16 @@ public sealed class ProzorVm : ObservableObject, IDisposable
                 }
             }
         }
+    }
+
+    public ProzorPamet.Ekran? EkranAutomatskeScene { get; private set; }
+    public event Action<int>? ZahtevZaAutomatskuScenu;
+
+    public void OtvoriAutomatskuScenu(ProzorPamet.Ekran ekran)
+    {
+        if (Scena) return;
+        EkranAutomatskeScene = ekran;
+        OnPropertyChanged(nameof(Scena));
     }
 
     /// <summary>The Scene's strips: the console without the muted channels.</summary>
@@ -701,10 +718,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         private set => SetProperty(ref _kadroviLose, value);
     }
 
-    /// <summary>The window is on screen (set by the program): then its own drawing gives frames every second.</summary>
-    public bool ProzorVidljiv { get; set; }
-
-    /// <summary>Raised once when frames have not arrived for a minute while they should; the tray says it.</summary>
+    /// <summary>Raised once after a minute of unavailable ETW session/health status; the tray says it.</summary>
     public event Action<string>? KadroviNeRade;
 
     /// <summary>
@@ -734,15 +748,15 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         javi(Podesavanja.TemperaturaUTraci ? TemperaturaProcesora(procesor) : null, procesor?.Uredjaj);
     }
 
-    /// <summary>After this long without frames while they should come, something is wrong.</summary>
+    /// <summary>After this long without ETW events, show an idle/waiting state rather than an error.</summary>
     public const double TisinaSekundi = 20;
 
     /// <summary>
-    /// The footer's verdict on frame counting. <paramref name="ocekuje"/>: the window is on screen or a program
-    /// covers the screen - frames must be coming then (an idle desktop may send none). Public for a test.
+    /// The footer's verdict on frame counting. A live ETW session may be silent on a static screen,
+    /// even with a visible or full-screen window. Silence alone cannot establish an ETW failure.
     /// </summary>
     public static (string Tekst, bool Lose, string Opis) OceniKadrove(bool probno, bool imaIzvor, bool salje,
-        Protokol.StanjeKadrova? stanje, bool ocekuje)
+        Protokol.StanjeKadrova? stanje)
     {
         if (probno) return (Tekst.T("FPS: probni"), false, Tekst.T("Probni podaci: igra je izmišljena."));
         if (!imaIzvor)
@@ -754,28 +768,32 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         if (!stanje.Radi)
             return (Tekst.T("FPS: merenje ne radi"), true,
                 Tekst.T("Windowsovo merenje kadrova ne radi. Usluga pokušava da ga pokrene ponovo; dok ne uspe, igre se ne prepoznaju."));
-        if (ocekuje && stanje.PreSekundi > TisinaSekundi)
-            return (Tekst.T("FPS: kadrovi ne stižu"), true,
-                Tekst.P("Windows ne šalje nijedan kadar već {0} s, a nešto se crta na ekranu. Igre se ne prepoznaju dok kadrovi ne krenu.",
-                    stanje.PreSekundi.ToString("0")));
-        return (Tekst.T("FPS: radi"), false, Tekst.T("Usluga broji kadrove: igre se prepoznaju i snimaju."));
+        if (stanje.PreSekundi < 0 || stanje.PreSekundi > TisinaSekundi)
+            return (Tekst.T("FPS: čeka događaje"), false,
+                Tekst.T("ETW sesija radi, ali trenutno nema grafičkih događaja. To je normalno na mirnom ekranu i nije dokaz pada drajvera."));
+        return (Tekst.T("FPS: radi"), false, Tekst.T("ETW sesija prima grafičke događaje. FPS je dostupan kada se prepoznaju kadrovi."));
     }
 
     private void ProveriKadrove(DateTime sada)
     {
+        if (!_meriFps && !_rad.ProbniPodaci)
+        {
+            KadroviTekst = Tekst.T("FPS: isključeno u podešavanjima");
+            KadroviOpis = Tekst.T("FPS, automatsko prepoznavanje igre i snimanje sesija su isključeni.");
+            KadroviLose = false;
+            return;
+        }
         var stanje = _pomocnik?.Kadrovi ?? _kadrovi?.Zdravlje();
         bool imaIzvor = _pomocnik is not null || _kadrovi is not null;
         bool salje = _pomocnik?.SaljeIgre ?? _kadrovi is not null;
-        bool ocekuje = ProzorVidljiv || Sistem.BiracIgre.PrednjiPrekoCelogEkrana();
-
-        var (tekst, lose, opis) = OceniKadrove(_rad.ProbniPodaci, imaIzvor, salje, stanje, ocekuje);
+        var (tekst, lose, opis) = OceniKadrove(_rad.ProbniPodaci, imaIzvor, salje, stanje);
         KadroviTekst = tekst;
         KadroviOpis = opis;
         KadroviLose = lose;
 
         if (!lose)
         {
-            if (_javljeno) Dnevnik.Upisi("Kadrovi: ponovo stižu.");
+            if (_javljeno) Dnevnik.Upisi("Kadrovi: upozorenje više nije aktivno.");
             _loseOd = null;
             _javljeno = false;
             return;
@@ -894,9 +912,9 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         // Frames belong to the service or the helper - but when the window itself was started as administrator
         // and nobody else is running, it is the only one who may count them. Without this, exactly the most
         // privileged window would be the one without FPS.
-        if (SamMeriKadrove(imaPomocnika: false, Admin.JeAdmin)) PokreniKadrove();
+        if (_meriFps && SamMeriKadrove(imaPomocnika: false, Admin.JeAdmin)) PokreniKadrove();
 
-        return new SlozeniIzvor(new LhmIzvor(), new RamIzvor());
+        return new SlozeniIzvor(new LhmIzvor(_meriGrafiku), new RamIzvor());
     }
 
     /// <summary>
@@ -974,7 +992,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         {
             Upozorenje = Tekst.T("Tražim administratorska prava…");
 
-            var (uspeh, poruka) = await Task.Run(() => Pomocnik.Pokreni());
+            var (uspeh, poruka) = await Task.Run(() => Pomocnik.Pokreni(_meriGrafiku, _meriFps));
             Upozorenje = poruka;
             if (!uspeh) return;
 
@@ -1267,7 +1285,7 @@ public sealed class ProzorVm : ObservableObject, IDisposable
         // The game: the service and the helper count frames (Windows gives frame events to administrators); when
         // the window itself is the elevated one, it counts them (see PraviIzvor). Probe data play a made-up game
         // too, so the Scene can be seen (and pictured) without one.
-        var crtaju = _pomocnik is { } izvor ? izvor.Igre
+        var crtaju = !_meriFps && !_rad.ProbniPodaci ? null : _pomocnik is { } izvor ? izvor.Igre
             : _kadrovi is { } kadrovi ? kadrovi.Stanje().ToArray()
             : null;
         Igra.Postavi(crtaju is not null ? _birac.Izaberi(crtaju)
@@ -1291,22 +1309,18 @@ public sealed class ProzorVm : ObservableObject, IDisposable
     private readonly AutoScena _autoScena = new();
 
     /// <summary>
-    /// The Scene by itself: a game starts, the Scene comes on; the game is gone for 15 s, it goes (see
-    /// <see cref="AutoScena"/>). The focus is given back to the game, or it would minimise and stop drawing - the
-    /// Scene would then be the thing that broke the game.
+    /// The window resolves a separate display before showing the automatic Scene.
     /// </summary>
     private void ProveriAutoScenu(DateTime sada)
     {
-        switch (_autoScena.Odluci(_rad.ScenaSaIgre, Igra.Aktivna, Scena, sada))
+        var odluka = _autoScena.Odluci(_rad.ScenaSaIgre, Igra.Aktivna, Scena, sada);
+        if (EkranAutomatskeScene is not null && (!_rad.ScenaSaIgre || odluka == AutoScena.Odluka.Izadji))
         {
-            case AutoScena.Odluka.Uci:
-                Scena = true;
-                if (Igra.Pid is { } pid && pid > 0) Fokus.Na(pid);
-                break;
-            case AutoScena.Odluka.Izadji:
-                Scena = false;
-                break;
+            EkranAutomatskeScene = null;
+            OnPropertyChanged(nameof(Scena));
         }
+        else if (odluka == AutoScena.Odluka.Uci && Igra.Pid is > 0 and var pid)
+            ZahtevZaAutomatskuScenu?.Invoke(pid);
     }
 
     private string? _putanjaIgre;

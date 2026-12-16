@@ -1,6 +1,9 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
+using Takt.Sistem;
 using Takt.Vm;
 
 namespace Takt.Prikaz;
@@ -18,8 +21,16 @@ public partial class GlavniProzor : Window
         InitializeComponent();
         DataContextChanged += (_, e) =>
         {
-            if (e.OldValue is ProzorVm stari) stari.PropertyChanged -= NaPromenu;
-            if (e.NewValue is ProzorVm novi) novi.PropertyChanged += NaPromenu;
+            if (e.OldValue is ProzorVm stari)
+            {
+                stari.PropertyChanged -= NaPromenu;
+                stari.ZahtevZaAutomatskuScenu -= OtvoriAutomatskuScenu;
+            }
+            if (e.NewValue is ProzorVm novi)
+            {
+                novi.PropertyChanged += NaPromenu;
+                novi.ZahtevZaAutomatskuScenu += OtvoriAutomatskuScenu;
+            }
         };
         Loaded += (_, _) => { if (Vm?.Scena == true) PrimeniScenu(true); };
         PreviewKeyDown += NaTaster;
@@ -80,6 +91,16 @@ public partial class GlavniProzor : Window
     private void NaPustiStani(object sender, RoutedEventArgs e) => Vm?.Reprodukcija?.PustiIliStani();
 
     private Rect? _preMesto;
+    private bool _pasivnaScena;
+
+    private void OtvoriAutomatskuScenu(int pid)
+    {
+        if (Vm is not { } vm) return;
+        var ekrani = ProzorPamet.SviEkrani();
+        var cilj = ProzorPamet.EkranAutomatskeScene(vm.Podesavanja.ScenaNaEkranu,
+            ProzorPamet.EkranProzora(this), BiracIgre.EkranPrednjeIgre(pid), ekrani);
+        if (cilj is not null) vm.OtvoriAutomatskuScenu(cilj);
+    }
 
     /// <summary>The window was hidden in the tray (or never shown, started with Windows) when the Scene came on.</summary>
     private bool _bioSkriven;
@@ -95,6 +116,25 @@ public partial class GlavniProzor : Window
     /// </summary>
     private void PrimeniScenu(bool scena)
     {
+        var automatskiEkran = Vm?.EkranAutomatskeScene;
+        if (scena && automatskiEkran is not null)
+        {
+            if (_preScene is not null) return;
+            var ekran = System.Windows.Forms.Screen.AllScreens.FirstOrDefault(e => e.DeviceName == automatskiEkran.Ime);
+            if (ekran is null) return;
+            _pasivnaScena = true;
+            BezAktivacije(hwnd => PromeniScenu(true, ekran.Bounds, hwnd));
+        }
+        else if (!scena && _pasivnaScena)
+        {
+            _pasivnaScena = false;
+            BezAktivacije(hwnd => PromeniScenu(false));
+        }
+        else PromeniScenu(scena);
+    }
+
+    private void PromeniScenu(bool scena, System.Drawing.Rectangle? automatskiOkvir = null, IntPtr hwnd = default)
+    {
         if (scena)
         {
             if (_preScene is not null) return;
@@ -102,10 +142,24 @@ public partial class GlavniProzor : Window
             _preMesto = new Rect(Left, Top, Width, Height);
             _bioSkriven = !IsVisible;
 
+            if (automatskiOkvir is { } okvir)
+            {
+                WindowState = WindowState.Normal;
+                WindowStyle = WindowStyle.None;
+                ResizeMode = ResizeMode.NoResize;
+                if (_bioSkriven)
+                {
+                    SetWindowPos(hwnd, IntPtr.Zero, okvir.X, okvir.Y, okvir.Width, okvir.Height, NoZOrder | NoActivate);
+                    PrikaziBezFokusa(this);
+                }
+                if (!SetWindowPos(hwnd, IntPtr.Zero, okvir.X, okvir.Y, okvir.Width, okvir.Height, NoZOrder | NoActivate))
+                    Dnevnik.Greska("Položaj automatske Scene", new Win32Exception(Marshal.GetLastWin32Error()));
+                return;
+            }
+
             NaDrugiEkran();
 
-            // Shown without taking the focus from the game (the maximize below may still take it; the ViewModel
-            // gives it back to the game right after).
+            // Manual Scene still uses the ordinary maximized window.
             if (_bioSkriven) PrikaziBezFokusa(this);
 
             WindowStyle = WindowStyle.None;
@@ -145,6 +199,29 @@ public partial class GlavniProzor : Window
             Hide();
         }
     }
+
+    private void BezAktivacije(Action<IntPtr> promena)
+    {
+        var hwnd = new WindowInteropHelper(this).EnsureHandle();
+        int stil = GetWindowLong(hwnd, GwlExStyle);
+        int dodaj = ExNoActivate & ~stil;
+        if (dodaj != 0) SetWindowLong(hwnd, GwlExStyle, stil | dodaj);
+        try { promena(hwnd); }
+        finally
+        {
+            if (dodaj != 0) SetWindowLong(hwnd, GwlExStyle, GetWindowLong(hwnd, GwlExStyle) & ~dodaj);
+        }
+    }
+
+    private const int GwlExStyle = -20, ExNoActivate = 0x08000000;
+    private const uint NoZOrder = 0x0004, NoActivate = 0x0010;
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(IntPtr hwnd, int index);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
+    private static extern int SetWindowLong(IntPtr hwnd, int index, int style);
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr hwnd, IntPtr posle, int x, int y, int sirina, int visina, uint opcije);
 
     /// <summary>
     /// Shows a hidden window without taking the focus. WPF refuses that for a maximized window ("Cannot show Window

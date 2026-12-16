@@ -227,7 +227,8 @@ public static class IgreTestovi
         Proveri.Blizu(200, izvestaj.SnagaW ?? 0, 0.5, "prosečna snaga");
         Proveri.Jednako("AMD Adrenalin 26.11.2", izvestaj.Drajver, "drajver te sesije");
         IzvestajSesije.CenaKwh = 12;
-        Proveri.Da(izvestaj.StrujaTekst!.Contains("200 Wh") && izvestaj.StrujaTekst.Contains("≈ 2,4 din"),
+        IzvestajSesije.ValutaKwh = "RSD";
+        Proveri.Da(izvestaj.StrujaTekst!.Contains("200 Wh") && izvestaj.StrujaTekst.Contains("≈ 2,40 RSD"),
             $"struja i cena (bilo: „{izvestaj.StrujaTekst}“)");
         Proveri.Da(izvestaj.Redovi.Any(r => r.StartsWith("Drajver grafičke")), "drajver je u izveštaju");
 
@@ -640,13 +641,15 @@ public static class IgreTestovi
     public static Task FpsStanje()
     {
         var dobro = new Protokol.StanjeKadrova(true, 0.4);
-        Proveri.Jednako("FPS: radi", ProzorVm.OceniKadrove(false, true, true, dobro, true).Tekst, "kadrovi stižu");
-        Proveri.Jednako("FPS se ne meri", ProzorVm.OceniKadrove(false, false, false, null, true).Tekst, "bez usluge");
-        Proveri.Da(!ProzorVm.OceniKadrove(false, false, false, null, true).Lose, "bez usluge nije greška, samo činjenica");
-        Proveri.Da(ProzorVm.OceniKadrove(false, true, false, null, true).Lose, "usluga ćuti");
-        Proveri.Da(ProzorVm.OceniKadrove(false, true, true, new(false, 3), true) is { Lose: true, Tekst: "FPS: merenje ne radi" }, "sesija mrtva");
-        Proveri.Da(ProzorVm.OceniKadrove(false, true, true, new(true, 300), true) is { Lose: true, Tekst: "FPS: kadrovi ne stižu" }, "tišina dok se crta");
-        Proveri.Da(!ProzorVm.OceniKadrove(false, true, true, new(true, 300), false).Lose, "tišina na mirnom ekranu nije greška");
+        Proveri.Jednako("FPS: radi", ProzorVm.OceniKadrove(false, true, true, dobro).Tekst, "događaji stižu");
+        Proveri.Jednako("FPS se ne meri", ProzorVm.OceniKadrove(false, false, false, null).Tekst, "bez usluge");
+        Proveri.Da(!ProzorVm.OceniKadrove(false, false, false, null).Lose, "bez usluge nije greška, samo činjenica");
+        Proveri.Da(ProzorVm.OceniKadrove(false, true, false, null).Lose, "usluga ćuti");
+        Proveri.Da(ProzorVm.OceniKadrove(false, true, true, new(false, 3)) is { Lose: true, Tekst: "FPS: merenje ne radi" }, "sesija mrtva");
+        Proveri.Da(ProzorVm.OceniKadrove(false, true, true, new(true, 81)) is { Lose: false, Tekst: "FPS: čeka događaje" }, "81 s tišine nije pad ETW sesije");
+        Proveri.Da(ProzorVm.OceniKadrove(false, true, true, new(true, -1)) is { Lose: false, Tekst: "FPS: čeka događaje" }, "prvi događaj još nije stigao");
+        Proveri.Da(ProzorVm.OceniKadrove(false, true, true, new(true, 300)) is { Lose: false, Tekst: "FPS: čeka događaje" }, "duga tišina nije greška");
+        Proveri.Da(ProzorVm.OceniKadrove(false, true, true, new(false, 300)).Lose, "mrtva sesija ostaje greška i tokom tišine");
 
         var poruka = Protokol.Citaj(Protokol.Igre([], new Protokol.StanjeKadrova(true, 1.5)));
         Proveri.Da(poruka?.Kadrovi is { Radi: true, PreSekundi: 1.5 }, "stanje stiže kroz cev");

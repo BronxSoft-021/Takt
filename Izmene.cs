@@ -12,6 +12,9 @@ public sealed record Unos(string Faza, string Datum, string[] Nove, string[] Dor
     /// </summary>
     public string BrojFajla { get; internal set; } = "";
 
+    /// <summary>Marks the release where date-free version numbers begin; later entries inherit the format.</summary>
+    public bool OdOveBezDatuma { get; init; }
+
     public IEnumerable<string> Izmene => Nove.Concat(Dorade);
 
     public string Oznaka => BrojFaze is not null ? Broj : $"{Broj} {Takt.Tekst.T(Faza)}";
@@ -45,12 +48,34 @@ public sealed record Unos(string Faza, string Datum, string[] Nove, string[] Dor
 /// polish or fix, and neither ever goes back to zero. Until 1.0 (an entry with a phase, "alfa") the number was
 /// 0.Y.Z; from 1.0 on (no phase; user, 11. 12. 2026) it is 1.0.Y.Z.MMDD.YYYY, the last two parts being the
 /// entry's date. From 14. 12. 2026 (user) it is 1.F.Y.Z.DDMM.YYYY: F is the phase ("1", "2"... in the entry's
-/// Faza), and the date is day first. A test checks that the first entry matches the version in Takt.csproj.
+/// Faza), and the date is day first. From 1.1.71.141 onward only 1.F.Y.Z is used; dates stay in the history.
+/// A test checks that the first entry matches the version in Takt.csproj.
 /// </summary>
 public static partial class Izmene
 {
     public static readonly Unos[] Spisak = Numerisi(
     [
+        new("1", "16. 12. 2026.", [
+            "**Setup instalira i PawnIO**: opcija „Instaliraj PawnIO (preporučeno)“ skida besplatni drajver od autora, proverava ga i instalira bez pitanja. Nudi se samo kad drajver nedostaje ili je stariji od 2.1.0.",
+        ], []),
+        new("1", "16. 12. 2026.", [], [
+            "Automatska Scena otvara se na odvojenom monitoru bez prebacivanja fokusa na početku igre.",
+        ]),
+        new("1", "15. 12. 2026.", [
+            "Cena struje u bilo kojoj troslovnoj valuti (EUR, USD, RSD i druge); procene sesija i nedelja računaju se prema lokalnoj tarifi, bez konverzije.",
+        ], [
+            "GPU iscrtavanje je eksperimentalno; pomoć objašnjava simptome, režim kompatibilnosti i testiranje stabilnosti. Izbori ostaju sačuvani, a verzija se od sada piše kao 1.F.Y.Z, bez datuma.",
+        ]) { OdOveBezDatuma = true },
+        new("1", "15. 12. 2026.", [], [
+            "Ispravka lažnih FPS upozorenja: aktivna ETW sesija bez događaja prikazuje čekanje, a stvarni prekid merenja ostaje upozorenje.",
+        ]),
+        new("1", "15. 12. 2026.", [
+            "Nezavisna kontrola Windows servisa: status, uključivanje i potpuno isključivanje nadzora u pozadini.",
+            "Režim kompatibilnosti i zasebne kontrole GPU senzora, FPS merenja i grafičkog iscrtavanja.",
+        ], [
+            "Nadogradnja zadržava prethodno onemogućeno ili ručno pokretanje servisa.",
+            "Dnevnik beleži aktivni režim nadzora i verziju PawnIO drajvera radi dijagnostike.",
+        ]),
         new("1", "14. 12. 2026.", [],
         [
             "Ispravka: broj temperature se nije pojavljivao u ikonici pored sata.",
@@ -491,8 +516,10 @@ public static partial class Izmene
     private static Unos[] Numerisi(Unos[] unosi)
     {
         int novih = 0, dorada = 0;
+        bool bezDatuma = false;
         for (int i = unosi.Length - 1; i >= 0; i--)
         {
+            bezDatuma |= unosi[i].OdOveBezDatuma;
             novih += unosi[i].Nove.Length;
             dorada += unosi[i].Dorade.Length;
             if (unosi[i].BrojFaze is { } faza && Datum(unosi[i].Datum) is { } dan)
@@ -500,7 +527,7 @@ public static partial class Izmene
                 unosi[i].BrojFajla = $"1.{faza}.{novih}.{dorada}";
                 // Phase 0 (1.0) was released as MMDD and keeps its published number; from phase 1 on the date is
                 // day first, DDMM (user, 14. 12. 2026).
-                unosi[i].Broj = $"1.{faza}.{novih}.{dorada}.{(faza == 0 ? dan.ToString("MMdd") : dan.ToString("ddMM"))}.{dan:yyyy}";
+                unosi[i].Broj = bezDatuma ? unosi[i].BrojFajla : $"1.{faza}.{novih}.{dorada}.{(faza == 0 ? dan.ToString("MMdd") : dan.ToString("ddMM"))}.{dan:yyyy}";
             }
             else unosi[i].Broj = unosi[i].BrojFajla = $"0.{novih}.{dorada}";
             unosi[i].Redni = i;

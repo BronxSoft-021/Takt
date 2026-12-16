@@ -100,6 +100,14 @@ public sealed class BiracIgre
     /// <summary>A program covers the screen in front (a game, most likely): frames must be arriving then.</summary>
     public static bool PrednjiPrekoCelogEkrana() => Prednji() is { } pid && pid != Environment.ProcessId && CeoEkran(pid);
 
+    public static string? EkranPrednjeIgre(int pid)
+    {
+        var prozor = GetForegroundWindow();
+        if (prozor == IntPtr.Zero || GetWindowThreadProcessId(prozor, out uint vlasnik) == 0 || vlasnik != pid)
+            return null;
+        return System.Windows.Forms.Screen.FromHandle(prozor).DeviceName;
+    }
+
     private static int? Prednji()
     {
         try

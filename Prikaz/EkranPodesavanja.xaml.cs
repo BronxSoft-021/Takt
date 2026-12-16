@@ -7,7 +7,18 @@ namespace Takt.Prikaz;
 /// <summary>Settings screen. The buttons only pass the click to the view model.</summary>
 public partial class EkranPodesavanja : UserControl
 {
-    public EkranPodesavanja() => InitializeComponent();
+    public EkranPodesavanja()
+    {
+        InitializeComponent();
+        IsVisibleChanged += async (_, e) =>
+        {
+            if (e.NewValue is true && Vm is { } vm) await vm.OsveziUsluguAsync();
+        };
+        DataContextChanged += async (_, _) =>
+        {
+            if (IsVisible && Vm is { } vm) await vm.OsveziUsluguAsync();
+        };
+    }
 
     private PodesavanjaVm? Vm => DataContext as PodesavanjaVm;
 
@@ -18,6 +29,9 @@ public partial class EkranPodesavanja : UserControl
     private void NaObrisi(object sender, RoutedEventArgs e) => Vm?.ObrisiIstoriju();
 
     private void NaDrajver(object sender, RoutedEventArgs e) => Vm?.OtvoriDrajver();
+    private async void NaUkljuciUslugu(object sender, RoutedEventArgs e) { if (Vm is { } vm) await vm.OsveziUsluguAsync(true); }
+    private async void NaIskljuciUslugu(object sender, RoutedEventArgs e) { if (Vm is { } vm) await vm.OsveziUsluguAsync(false); }
+    private async void NaOsveziUslugu(object sender, RoutedEventArgs e) { if (Vm is { } vm) await vm.OsveziUsluguAsync(); }
 
     private void NaOvoJeIgra(object sender, RoutedEventArgs e)
     {

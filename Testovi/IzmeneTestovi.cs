@@ -21,7 +21,7 @@ public static class IzmeneTestovi
         var puna = Regex.Match(tekst, @"<InformationalVersion>([^<]+)</InformationalVersion>");
         Proveri.Jednako(puna.Groups[1].Value.Trim(), Izmene.Trenutna.Broj, "puna verzija u Takt.csproj i prva u Istoriji");
 
-        // From 14. 12. 2026 the number is 1.F.Y.Z.DDMM.YYYY, F being the phase; 1.0 itself (phase 0) was MMDD.
+        // New releases use 1.F.Y.Z; older published dates are preserved.
         var faza = Izmene.Trenutna.BrojFaze;
         Proveri.Da(faza is >= 1, "trenutna verzija ima broj faze");
 
@@ -30,10 +30,12 @@ public static class IzmeneTestovi
         int dorada = Izmene.Spisak.Sum(u => u.Dorade.Length);
         var dan = Izmene.Datum(Izmene.Trenutna.Datum);
         Proveri.Da(dan is not null, "datum prve verzije se čita");
-        Proveri.Jednako($"1.{faza}.{novih}.{dorada}.{dan:ddMM}.{dan:yyyy}", Izmene.Trenutna.Broj, "broj je zbir cele istorije i datum");
+        Proveri.Jednako($"1.{faza}.{novih}.{dorada}", Izmene.Trenutna.Broj, "broj je zbir cele istorije, bez datuma");
         Proveri.Jednako($"1.{faza}.{novih}.{dorada}", Izmene.Trenutna.BrojFajla, "broj za Windows ima četiri dela");
         var izdanje = Izmene.Spisak.First(u => u.Faza == "");
         Proveri.Jednako("1.0.58.130.1211.2026", izdanje.Broj, "objavljeno izdanje 1.0 zadržava svoj broj");
+        Proveri.Da(Izmene.Spisak.Any(u => u.Broj == "1.1.70.140.1512.2026"), "raniji broj faze 1 ostaje isti");
+        Proveri.Da(Izmene.Spisak.Any(u => u.Broj == "1.1.71.141"), "prvo izdanje bez datuma ostaje u istoriji");
         var alfa = Izmene.Spisak.First(u => u.Faza == "alfa");
         Proveri.Da(alfa.Broj.StartsWith("0.") && alfa.Broj == alfa.BrojFajla, "stare verzije ostaju 0.Y.Z");
         Proveri.Da(novih > 0, "istorija ima bar jednu novu stvar");
@@ -60,8 +62,10 @@ public static class IzmeneTestovi
         {
             Tekst.Postavi(Tekst.Engleski);
             Proveri.Jednako("WHAT TAKT IS", Takt.Pomoc.Spisak[0].NaslovPrikaz, "naslov na engleskom");
+            Proveri.Da(Takt.Pomoc.Trazi("stability and compatibility").Any(o => o.NaslovPrikaz == "STABILITY AND COMPATIBILITY"), "engleska pretraga stabilnosti");
             Tekst.Postavi(Tekst.Srpski);
             Proveri.Jednako("ŠTA JE TAKT", Takt.Pomoc.Spisak[0].NaslovPrikaz, "naslov na srpskom");
+            Proveri.Da(Takt.Pomoc.Trazi("stabilnost i kompatibilnost").Any(o => o.NaslovPrikaz == "STABILNOST I KOMPATIBILNOST"), "srpska pretraga stabilnosti");
         }
         finally { Tekst.Postavi(Tekst.Srpski); }
         return Task.CompletedTask;

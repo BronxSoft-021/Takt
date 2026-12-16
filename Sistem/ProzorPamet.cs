@@ -102,6 +102,17 @@ public static class ProzorPamet
         return ekrani.FirstOrDefault(e => e.Ime != sada?.Ime);
     }
 
+    public static Ekran? EkranAutomatskeScene(string? izbor, string? prozorJe, string? igraJe, IReadOnlyList<Ekran> ekrani)
+    {
+        if (ekrani.Count < 2 || igraJe is null || !ekrani.Any(e => e.Ime == igraJe)) return null;
+        if (string.IsNullOrEmpty(izbor))
+            return ekrani.FirstOrDefault(e => e.Ime == prozorJe && e.Ime != igraJe)
+                ?? ekrani.FirstOrDefault(e => e.Ime != igraJe);
+
+        string? trazen = izbor == IstiKaoProzor ? prozorJe : izbor;
+        return ekrani.FirstOrDefault(e => e.Ime == trazen && e.Ime != igraJe);
+    }
+
     /// <summary>
     /// The window's rectangle on the given monitor. Mostly on it already: kept, only made to fit. On another one: moved
     /// over at the same distance from the corner as it had there. Nothing saved (null): centred, at the given size.

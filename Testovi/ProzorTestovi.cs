@@ -234,6 +234,11 @@ public static class ProzorTestovi
         Proveri.Da(ProzorPamet.EkranScene(ProzorPamet.IstiKaoProzor, Prvi.Ime, dva) is null, "isti ekran kao prozor");
         Proveri.Jednako(Prvi.Ime, ProzorPamet.EkranScene(Prvi.Ime, Drugi.Ime, dva)?.Ime, "izabran ekran za Scenu");
         Proveri.Da(ProzorPamet.EkranScene("", Prvi.Ime, [Prvi]) is null, "jedan ekran - ništa se ne pomera");
+        Proveri.Jednako(Drugi.Ime, ProzorPamet.EkranAutomatskeScene("", Prvi.Ime, Prvi.Ime, dva)?.Ime, "automatska Scena ide dalje od igre");
+        Proveri.Jednako(Prvi.Ime, ProzorPamet.EkranAutomatskeScene("", Drugi.Ime, Drugi.Ime, dva)?.Ime, "igra na drugom monitoru");
+        Proveri.Da(ProzorPamet.EkranAutomatskeScene(Prvi.Ime, Drugi.Ime, Prvi.Ime, dva) is null, "izabrani ekran igre se ne prekriva");
+        Proveri.Da(ProzorPamet.EkranAutomatskeScene("", Prvi.Ime, Prvi.Ime, [Prvi]) is null, "automatska Scena preskače jedan ekran");
+        Proveri.Da(ProzorPamet.EkranAutomatskeScene("", Prvi.Ime, null, dva) is null, "nepoznat ekran igre se preskače");
 
         Proveri.Jednako("Ekran 2 - desno (1920×1080)", PodesavanjaVm.NazivEkrana(Drugi, dva), "naziv ekrana");
         Proveri.Jednako("Ekran 1 - glavni (1920×1080)", PodesavanjaVm.NazivEkrana(Prvi, dva), "naziv glavnog");

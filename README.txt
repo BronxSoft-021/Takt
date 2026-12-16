@@ -1,3 +1,40 @@
+BronxSoft Takt 1.1.72.142
+16. 12. 2026.
+
+NOVO
+- Setup: opcija "Instaliraj PawnIO (preporuceno)" skida drajver od autora, proverava ga i instalira.
+
+BronxSoft Takt 1.1.71.142
+16. 12. 2026.
+
+DORADE
+- Automatska Scena se otvara na odvojenom monitoru bez prebacivanja fokusa.
+
+BronxSoft Takt 1.1.71.141
+15. 12. 2026.
+
+NOVO
+- Cena struje u izabranoj valuti; promena valute trazi novu lokalnu cenu po kWh.
+
+DORADE
+- Eksperimentalno GPU iscrtavanje, prosirena pomoc za stabilnost i verzija 1.F.Y.Z bez datuma.
+
+BronxSoft Takt 1.1.70.140.1512.2026
+15. 12. 2026.
+
+DORADE
+- Ispravka laznih FPS upozorenja pri aktivnoj ETW sesiji bez dogadaja.
+
+BronxSoft Takt 1.1.70.139.1512.2026
+15. 12. 2026.
+
+NOVO
+- Nezavisna kontrola Windows servisa i rezim kompatibilnosti.
+
+DORADE
+- Izbor pokretanja servisa ostaje sacuvan pri nadogradnji.
+- Dnevnik belezi aktivni rezim nadzora i PawnIO verziju.
+
 BronxSoft Takt 1.1.68.137.1412.2026
 14. 12. 2026.
 

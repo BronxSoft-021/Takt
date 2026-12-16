@@ -93,7 +93,7 @@ public sealed class NedeljaSesija
             if (saStrujom.Count > 0)
             {
                 double wh = saStrujom.Sum(s => s.EnergijaWh!.Value);
-                redovi.Add(Tekst.P("Struja: {0} ≈ {1} din", IzvestajSesije.Energija(wh), IzvestajSesije.Dinara(wh)) +
+                redovi.Add(Tekst.P("Struja: {0}", IzvestajSesije.EnergijaSaCenom(wh)) +
                            (saStrujom.Count < Sesije.Count ? " " + Tekst.P("(u {0} koje je mere)", SesijeVm.BrojSesija(saStrujom.Count)) : ""));
             }
 

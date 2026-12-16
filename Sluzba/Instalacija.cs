@@ -17,7 +17,7 @@ namespace TaktSluzba;
 /// </summary>
 public static class Instalacija
 {
-    public const string Ime = "BronxSoftTakt";
+    public const string Ime = NadzorUsluge.Ime;
     public const string Naziv = "BronxSoft Takt (nadzor)";
     public const string Precica = "BronxSoft Takt.lnk";
 
@@ -45,6 +45,14 @@ public static class Instalacija
         // The user's settings folder: the service only reads podesavanja.json there (history on/off, days,
         // refresh, "delete history"); everything it writes goes to its own locked folder in ProgramData.
         var korisnik = Argument(argumenti, "--korisnik") ?? Putanje.Podaci;
+        // Preserve an explicitly disabled/manual service when replacing the installation.
+        string? stariStart = Argument(argumenti, "--stari-start");
+        if (stariStart is null)
+        {
+            using var kljuc = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + Ime);
+            stariStart = kljuc?.GetValue("Start")?.ToString();
+        }
+        string start = NacinPokretanja(stariStart);
 
         // A service already installed, and a Takt window running from the installed copy, hold their files open.
         if (Sc(["query", Ime], tiho: true) == 0)
@@ -71,7 +79,7 @@ public static class Instalacija
         var pokretanje = $"\"{exe}\" --korisnik \"{korisnik}\"";
 
         Dnevnik.Upisi($"Instalacija: {Izmene.Trenutna.Oznaka} prekopiran u {Folder}.");
-        int kod = Sc(["create", Ime, "binPath=", pokretanje, "start=", "auto", "obj=", "LocalSystem",
+        int kod = Sc(["create", Ime, "binPath=", pokretanje, "start=", start, "obj=", "LocalSystem",
             "DisplayName=", Naziv]);
         if (kod != 0)
         {
@@ -81,9 +89,9 @@ public static class Instalacija
 
         // The service is started before anything else is written to the console (2. 12. 2026: an install stopped
         // right after "sc create" and the service stayed off until it was started by hand).
-        int pokrenuta = Sc(["start", Ime]);
-        if (pokrenuta == 0) pokrenuta = SacekajPokretanje();
-        if (pokrenuta == 0) Dnevnik.Upisi("Instalacija: usluga upisana i pokrenuta.");
+        int pokrenuta = start == "auto" ? Sc(["start", Ime]) : 0;
+        if (start == "auto" && pokrenuta == 0) pokrenuta = SacekajPokretanje();
+        if (pokrenuta == 0) Dnevnik.Upisi(start == "auto" ? "Instalacija: usluga upisana i pokrenuta." : "Instalacija: zadržano prethodno podešavanje pokretanja usluge.");
         else
         {
             string poruka = $"Usluga je registrovana, ali se nije pokrenula (kod {pokrenuta}).";
@@ -116,6 +124,44 @@ public static class Instalacija
         catch (Exception ex)
         {
             Dnevnik.Greska("Instalacija: čekanje da usluga počne da radi", ex);
+            return 1;
+        }
+    }
+
+    public static string NacinPokretanja(string? prethodno) =>
+        prethodno switch { "4" => "disabled", "3" => "demand", _ => "auto" };
+
+    /// <summary>Enable automatic monitoring now, or stop it and disable future startup. No reinstall.</summary>
+    public static int PromeniNadzor(bool ukljuci)
+    {
+        if (!JeAdmin()) return 1;
+        try
+        {
+            using var servis = new ServiceController(Ime);
+            // Set startup first; even a failed stop must not silently permit the next boot to start it.
+            int kod = Sc(["config", Ime, "start=", ukljuci ? "auto" : "disabled"], tiho: true);
+            if (kod != 0) return kod;
+            if (servis.Status == ServiceControllerStatus.StartPending)
+                servis.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(25));
+            if (servis.Status == ServiceControllerStatus.StopPending)
+                servis.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(25));
+            servis.Refresh();
+            if (ukljuci)
+            {
+                if (servis.Status == ServiceControllerStatus.Stopped) servis.Start();
+                else if (servis.Status == ServiceControllerStatus.Paused) servis.Continue();
+                servis.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(30));
+            }
+            else
+            {
+                if (servis.Status != ServiceControllerStatus.Stopped) servis.Stop();
+                servis.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(30));
+            }
+            servis.Refresh();
+            return servis.StartType == (ukljuci ? ServiceStartMode.Automatic : ServiceStartMode.Disabled) ? 0 : 1;
+        }
+        catch (Exception)
+        {
             return 1;
         }
     }

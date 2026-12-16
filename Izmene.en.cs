@@ -9,6 +9,27 @@ public static partial class Izmene
 {
     private static readonly (string[] Nove, string[] Dorade)[] PoEngleski =
     [
+        ([
+            "**Setup installs PawnIO too**: the “Install PawnIO (recommended)” option downloads the free driver from its author, checks it and installs it without questions. It is offered only when the driver is missing or older than 2.1.0.",
+        ], []),
+        ([], [
+            "The automatic Scene opens on a separate display without switching focus when a game starts.",
+        ]),
+        ([
+            "Electricity price in any three-letter currency (EUR, USD, RSD and others); session and weekly estimates use the local rate without currency conversion.",
+        ], [
+            "GPU rendering is experimental; Help explains symptoms, compatibility mode and stability testing. User selections are preserved, and versions now use 1.F.Y.Z without the date.",
+        ]),
+        ([], [
+            "Fixed false FPS alerts: an active ETW session without events shows a waiting state, while actual measurement failures still trigger a warning.",
+        ]),
+        ([
+            "Independent Windows service control: status, enable and disable background monitoring completely.",
+            "Compatibility mode and separate controls for GPU sensors, FPS measurement and GPU rendering.",
+        ], [
+            "Upgrades preserve previously disabled or manual service startup.",
+            "The log records the active monitoring mode and PawnIO driver version for diagnostics.",
+        ]),
         ([], [
             "Fix: the temperature number did not show in the tray icon.",
         ]),

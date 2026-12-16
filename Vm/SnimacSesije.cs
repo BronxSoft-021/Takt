@@ -36,11 +36,12 @@ public sealed record IzvestajSesije(
     /// Price of one kWh for the report's "≈ 12 din" (taxes in): set from the settings. The default is EPS' green zone,
     /// higher tariff (9,61 din without taxes, 2026) with VAT and excise - a guess the user corrects for his own bill.
     /// </summary>
-    public static double CenaKwh { get; set; } = 12;
+    public static double? CenaKwh { get; set; } = 12;
+    public static string ValutaKwh { get; set; } = "RSD";
 
     /// <summary>"0,42 kWh · 180 W · ≈ 5 din"; null when the parts gave no power reading.</summary>
     public string? StrujaTekst => EnergijaWh is { } wh
-        ? Tekst.P("{0} · prosečno {1} W · ≈ {2} din", Energija(wh), (SnagaW ?? 0).ToString("0", Format.Kultura), Dinara(wh))
+        ? Tekst.P("{0} · prosečno {1} W", Energija(wh), (SnagaW ?? 0).ToString("0", Format.Kultura)) + DodatakCene(wh)
         : null;
 
     /// <summary>"29 Wh" under a kilowatt-hour (a short session's "0,03 kWh" said nothing), "1,24 kWh" above.</summary>
@@ -48,12 +49,16 @@ public sealed record IzvestajSesije(
         ? wh.ToString("0", Format.Kultura) + " Wh"
         : (wh / 1000).ToString("0.00", Format.Kultura) + " kWh";
 
-    /// <summary>The price at <see cref="CenaKwh"/>: "0,4" under ten dinars, whole dinars above.</summary>
-    public static string Dinara(double wh)
+    public static string DodatakCene(double wh)
     {
-        double din = wh / 1000 * CenaKwh;
-        return din.ToString(din < 10 ? "0.0" : "0", Format.Kultura);
+        if (CenaKwh is not { } cena) return "";
+        double iznos = wh / 1000 * cena;
+        if (iznos is > 0 and < 0.0001)
+            return " · < " + 0.0001.ToString("0.0000", Format.Kultura) + " " + ValutaKwh;
+        return " · ≈ " + iznos.ToString(iznos is > 0 and < 0.01 ? "0.0000" : "0.00", Format.Kultura) + " " + ValutaKwh;
     }
+
+    public static string EnergijaSaCenom(double wh) => Energija(wh) + DodatakCene(wh);
 
     public string TrajanjeTekst => Trajanje(TrajanjeSekundi);
     public string Naslov => $"{Igra} · {Format.DanGodinaVreme(Pocetak)}";

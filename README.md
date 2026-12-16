@@ -72,7 +72,8 @@ The pictures show sample data (`Takt.exe --snimak <folder> --jezik en`).
 2. Keep **"Background monitoring (service)"** ticked: without the service there is no CPU temperature, no fans,
    no SMART and no FPS.
 3. For the CPU temperature, power and fans you need the free **PawnIO** driver (https://pawnio.eu, 2.1.0 or
-   newer). The Setup offers to open that page when the driver is missing. Takt runs without it, with fewer
+   newer). When it is missing, the Setup offers **"Install PawnIO (recommended)"**: it downloads the official
+   installer from its author's GitHub, checks its SHA-256 and installs it. Takt runs without it, with fewer
    sensors, and Settings show whether it is there and which version.
 4. The language of the program is chosen in Settings, Language (takes effect after a restart).
 
@@ -93,14 +94,13 @@ the sensor list and the end of the log; your user name and computer name are rep
   the newest 40 are kept), the window's history, the error log.
 - `C:\ProgramData\BronxSoft Takt\`: the history written by the service.
 
-Takt sends nothing to the internet. When the hardware gives no value it shows "—", never a made-up number.
+Takt sends nothing to the internet. (The Setup goes online only to download PawnIO, if you leave that ticked.) When the hardware gives no value it shows "—", never a made-up number.
 
 ## Version numbers
 
-The version is **1.F.Y.Z.DDMM.YYYY**: F is the phase, Y counts every new thing since the start, Z every polish
-and fix, and the release date comes last, day first (1.1.67.136.1412.2026 = phase 1, 67 new things, 136 polishes,
-14 December 2026). Phase 0 was the 1.0 release (1.0.58.130.1211.2026, written month first). The whole history is
-under "What is new" (a click on the version at the bottom right).
+The version is **1.F.Y.Z**: F is the phase, Y counts every new thing since the start, Z every polish and fix.
+From 1.1.71.141 the release date is shown separately in "What is new" (click the version at the bottom right).
+Older releases keep their originally published date suffixes.
 
 ## Building from source
 
@@ -195,8 +195,9 @@ Slike su sa probnim podacima (`Takt.exe --snimak <folder> --jezik sr`).
 2. Ostavi štiklirano **„Nadzor u pozadini (usluga)“**: bez usluge nema temperature procesora, ventilatora, SMART-a
    ni FPS-a.
 3. Za temperaturu procesora, potrošnju i ventilatore treba besplatan drajver **PawnIO** (https://pawnio.eu, 2.1.0
-   ili noviji). Setup ponudi da otvori tu stranu ako drajver nije instaliran. Takt radi i bez njega, sa manje
-   senzora, a Podešavanja kažu da li je tu i koja je verzija.
+   ili noviji). Ako ga nema, Setup nudi **„Instaliraj PawnIO (preporučeno)“**: skida zvanični instalater sa
+   GitHub-a autora, proverava SHA-256 i instalira ga. Takt radi i bez njega, sa manje senzora, a Podešavanja kažu
+   da li je tu i koja je verzija.
 4. Jezik programa se bira u Podešavanjima, Jezik (važi posle ponovnog pokretanja).
 
 Program nije digitalno potpisan, pa Windows SmartScreen pri prvom pokretanju može da pita („Više informacija“ →
@@ -216,14 +217,13 @@ spisak senzora i kraj dnevnika; ime korisnika i računara su zamenjeni sa `<…>
   (`*.snimak.gz`, čuva se 40 najnovijih), istorija prozora, dnevnik grešaka.
 - `C:\ProgramData\BronxSoft Takt\`: istorija koju piše usluga.
 
-Takt ništa ne šalje na internet. Kad hardver ne da vrednost, piše „—“, nikad izmišljen broj.
+Takt ništa ne šalje na internet. (Setup ide na internet samo da skine PawnIO, ako to ostaviš štiklirano.) Kad hardver ne da vrednost, piše „—“, nikad izmišljen broj.
 
 ## Brojevi verzija
 
-Verzija je **1.F.Y.Z.DDMM.GGGG**: F je faza, Y su sve nove stvari od početka, Z sve dorade i ispravke, a na kraju
-je datum izdanja, prvo dan (1.1.67.136.1412.2026 = faza 1, 67 novih stvari, 136 dorada, 14. decembar 2026). Faza 0
-je bilo izdanje 1.0 (1.0.58.130.1211.2026, mesec pa dan). Cela istorija je pod „Šta je novo“ (klik na verziju dole
-desno).
+Verzija je **1.F.Y.Z**: F je faza, Y su sve nove stvari od početka, Z sve dorade i ispravke.
+Od 1.1.71.141 datum izdanja prikazuje se posebno u „Šta je novo“ (klik na verziju dole desno).
+Stara izdanja zadržavaju svoje originalne oznake sa datumom.
 
 ## Iz izvornog koda
 

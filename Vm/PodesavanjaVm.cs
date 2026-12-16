@@ -101,16 +101,21 @@ public sealed class PodesavanjaVm : ObservableObject
     /// </summary>
     public string CenaKwh
     {
-        get => _podesavanja.CenaKwh.ToString("0.##", Merenje.Format.Kultura);
+        get => _podesavanja.CenaKwh?.ToString("0.####", Merenje.Format.Kultura) ?? "";
         set
         {
             var tekst = (value ?? "").Trim().Replace(',', '.');
-            if (!double.TryParse(tekst, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out double cena)
-                || cena is < 0 or > 1000)
+            double? cena = null;
+            if (tekst.Length != 0)
             {
-                Poruka = Tekst.T("Cena struje mora biti broj, na primer 12 ili 12,5.");
-                OnPropertyChanged();
-                return;
+                if (!double.TryParse(tekst, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out double broj)
+                    || !double.IsFinite(broj) || broj is < 0 or > 1_000_000)
+                {
+                    Poruka = Tekst.T("Cena struje mora biti broj, na primer 12 ili 12,5.");
+                    OnPropertyChanged();
+                    return;
+                }
+                cena = broj;
             }
 
             if (_podesavanja.CenaKwh == cena) return;
@@ -118,6 +123,28 @@ public sealed class PodesavanjaVm : ObservableObject
             Vm.IzvestajSesije.CenaKwh = cena;
             _podesavanja.Sacuvaj();
             Poruka = Tekst.T("Cena struje je sačuvana; izveštaji sesija računaju po njoj.");
+            OnPropertyChanged();
+        }
+    }
+
+    public string ValutaKwh
+    {
+        get => _podesavanja.ValutaKwh;
+        set
+        {
+            string stara = _podesavanja.ValutaKwh;
+            if (!_podesavanja.PromeniValutu(value))
+            {
+                Poruka = Tekst.T("Unesi troslovni kod valute, na primer EUR, USD ili RSD.");
+            }
+            else if (stara != _podesavanja.ValutaKwh)
+            {
+                IzvestajSesije.ValutaKwh = _podesavanja.ValutaKwh;
+                IzvestajSesije.CenaKwh = _podesavanja.CenaKwh;
+                _podesavanja.Sacuvaj();
+                OnPropertyChanged(nameof(CenaKwh));
+                Poruka = Tekst.T("Valuta je promenjena. Unesi novu cenu po kWh; nema automatske konverzije.");
+            }
             OnPropertyChanged();
         }
     }
@@ -274,6 +301,51 @@ public sealed class PodesavanjaVm : ObservableObject
         }
     }
 
+    public bool RezimKompatibilnosti
+    {
+        get => _podesavanja.RezimKompatibilnosti;
+        set
+        {
+            if (_podesavanja.RezimKompatibilnosti == value) return;
+            _podesavanja.RezimKompatibilnosti = value;
+            SacuvajKompatibilnost();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(PojedinacnaMerenja));
+        }
+    }
+
+    public bool PojedinacnaMerenja => !_podesavanja.RezimKompatibilnosti;
+
+    public bool MeriGrafiku
+    {
+        get => _podesavanja.MeriGrafiku;
+        set
+        {
+            if (_podesavanja.MeriGrafiku == value) return;
+            _podesavanja.MeriGrafiku = value;
+            SacuvajKompatibilnost();
+            OnPropertyChanged();
+        }
+    }
+
+    public bool MeriFps
+    {
+        get => _podesavanja.MeriFps;
+        set
+        {
+            if (_podesavanja.MeriFps == value) return;
+            _podesavanja.MeriFps = value;
+            SacuvajKompatibilnost();
+            OnPropertyChanged();
+        }
+    }
+
+    private void SacuvajKompatibilnost()
+    {
+        _podesavanja.Sacuvaj();
+        Poruka = Tekst.T("Za primenu restartuj računar (ili servis i prozor Takta). ");
+    }
+
     /// <summary>Start with Windows, in the tray. Written into the registry at once (HKCU, no administrator).</summary>
     public bool PokreniSaWindowsom
     {
@@ -292,9 +364,36 @@ public sealed class PodesavanjaVm : ObservableObject
 
             _podesavanja.PokreniSaWindowsom = value;
             _podesavanja.Sacuvaj();
-            Poruka = Tekst.T(value ? "Takt će se pokretati sa Windowsom, u traci." : "Takt se više ne pokreće sa Windowsom.");
+            Poruka = Tekst.T(value ? "Prozor Takta će se pokretati sa Windowsom, u traci." : "Prozor Takta se više ne pokreće sa Windowsom; servis je nezavisan.");
             OnPropertyChanged();
         }
+    }
+
+    private string _stanjeUsluge = "";
+    public string StanjeUsluge
+    {
+        get => _stanjeUsluge;
+        private set => SetProperty(ref _stanjeUsluge, value);
+    }
+
+    private bool _uslugaSlobodna = true;
+    public bool UslugaSlobodna
+    {
+        get => _uslugaSlobodna;
+        private set => SetProperty(ref _uslugaSlobodna, value);
+    }
+
+    public async Task OsveziUsluguAsync(bool? ukljuci = null)
+    {
+        if (!UslugaSlobodna) return;
+        UslugaSlobodna = false;
+        try
+        {
+            if (ukljuci is bool promena)
+                Poruka = await Task.Run(() => NadzorUsluge.Promeni(promena));
+            StanjeUsluge = await Task.Run(NadzorUsluge.Stanje);
+        }
+        finally { UslugaSlobodna = true; }
     }
 
     public string Poruka
@@ -379,8 +478,7 @@ public sealed class PodesavanjaVm : ObservableObject
         PotvrdaBrisanja = false;
         // Only the probe data need a restart: the source is chosen when the program starts. Everything else the
         // window takes at once, and the service reads the file again within half a minute.
-        Poruka = "Sačuvano. Sve važi odmah osim probnih podataka — oni traže ponovno pokretanje programa. " +
-                 "Usluga, ako je instalirana, svoje izmene prihvati u roku od pola minuta.";
+        Poruka = Tekst.T("Sačuvano. Za režim kompatibilnosti, GPU senzore, FPS i crtanje potreban je restart računara ili servisa i prozora Takta.");
     }
 
     public void OtvoriFolder()

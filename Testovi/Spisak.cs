@@ -20,6 +20,9 @@ public static class Spisak
 
     public static readonly (string Ime, Func<Task> Test)[] Svi =
     [
+        ("servis: režim pokretanja i status", NadzorUslugeTest.RezimIStatus),
+        ("kompatibilnost: nezavisne opcije i stara podešavanja", KompatibilnostTest.Rezim),
+        ("valuta: kompatibilnost, cena i format", ValutaTest.Cena),
         ("prsten: red, punjenje i prepisivanje", PrstenTestovi.Red),
         ("prsten: rupe u podacima i raspon", PrstenTestovi.Rupe),
         ("prsten: prazan i kapacitet", PrstenTestovi.Prazan),
